@@ -24,8 +24,11 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        // 上传的图片通过 /uploads/** 对外访问
+        // 上传的图片通过 /uploads/** 对外访问;目录不存在时 toUri() 不会带末尾斜杠,必须补上
         String location = Paths.get(uploadDir).toAbsolutePath().normalize().toUri().toString();
+        if (!location.endsWith("/")) {
+            location += "/";
+        }
         registry.addResourceHandler("/uploads/**").addResourceLocations(location);
     }
 

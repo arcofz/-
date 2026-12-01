@@ -13,7 +13,7 @@ import java.time.OffsetDateTime;
 public record ItemDetailVO(Long id, String title, String description, String type, String status,
                            Long categoryId, String categoryName, Long locationId, String locationName,
                            OffsetDateTime eventTime, String imageUrl,
-                           Long publisherId, String publisherName, String publisherContact,
+                           Long userId, String publisherName, String publisherContact,
                            OffsetDateTime createdAt, MyClaimVO myClaim) {
 
     public static ItemDetailVO from(Item item, String contact, MyClaimVO myClaim) {

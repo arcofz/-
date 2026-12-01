@@ -1,18 +1,13 @@
 package com.xunwu.leida.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.xunwu.leida.common.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import java.nio.charset.StandardCharsets;
-
 /**
  * 解析 Authorization: Bearer <JWT> 并写入 UserContext。
- * 无 token 放行（匿名）；token 无效/过期直接 401。
+ * 无 token 或 token 无效/过期都放行（匿名）；受保护接口由 UserContext.require() 返回 401。
  */
 @Component
 public class AuthInterceptor implements HandlerInterceptor {
@@ -20,11 +15,9 @@ public class AuthInterceptor implements HandlerInterceptor {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtUtil jwtUtil;
-    private final ObjectMapper objectMapper;
 
-    public AuthInterceptor(JwtUtil jwtUtil, ObjectMapper objectMapper) {
+    public AuthInterceptor(JwtUtil jwtUtil) {
         this.jwtUtil = jwtUtil;
-        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -39,13 +32,10 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
         CurrentUser user = jwtUtil.parse(header.substring(BEARER_PREFIX.length()).trim());
+        // 无效/过期 token 按匿名放行,受保护接口由 UserContext.require() 返回 401。
+        // 这样公开的 /items、/categories、/auth/login 不会被旧 token 挡住。
         if (user == null) {
-            response.setStatus(401);
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            response.getWriter().write(
-                    objectMapper.writeValueAsString(ApiResponse.error(401, "未登录或登录已过期")));
-            return false;
+            return true;
         }
         UserContext.set(user);
         return true;
