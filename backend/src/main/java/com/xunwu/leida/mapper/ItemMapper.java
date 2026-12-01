@@ -8,14 +8,16 @@ import java.util.List;
 
 public interface ItemMapper {
 
-    List<Item> findPage(@Param("type") String type,
+    List<Item> findPage(@Param("keyword") String keyword,
+                        @Param("type") String type,
                         @Param("categoryId") Long categoryId,
                         @Param("locationId") Long locationId,
                         @Param("zone") String zone,
                         @Param("offset") int offset,
                         @Param("limit") int limit);
 
-    long count(@Param("type") String type,
+    long count(@Param("keyword") String keyword,
+               @Param("type") String type,
                @Param("categoryId") Long categoryId,
                @Param("locationId") Long locationId,
                @Param("zone") String zone);

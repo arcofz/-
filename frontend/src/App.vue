@@ -1,11 +1,10 @@
 <template>
   <el-container class="app">
-    <el-header class="topbar" height="56px">
+    <el-header class="topbar" height="72px">
       <router-link to="/" class="brand">寻物雷达</router-link>
       <nav class="nav">
         <router-link to="/">首页</router-link>
         <router-link to="/items">失物列表</router-link>
-        <router-link to="/publish">发布</router-link>
         <router-link v-if="auth.isLoggedIn" to="/claims">我的认领</router-link>
         <router-link v-if="auth.isLoggedIn" to="/messages">消息</router-link>
         <router-link v-if="auth.isAdmin" to="/admin">后台</router-link>
@@ -27,7 +26,8 @@
             </el-dropdown-menu>
           </template>
         </el-dropdown>
-        <router-link v-else to="/login" class="login-link">登录 / 注册</router-link>
+        <router-link v-else to="/login" class="login-link">登录</router-link>
+        <router-link to="/publish" class="header-cta">发布信息</router-link>
       </div>
     </el-header>
     <el-main class="main">

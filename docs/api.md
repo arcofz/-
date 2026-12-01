@@ -20,7 +20,7 @@
 | 认证 | POST | `/auth/register` | 注册 |
 | 认证 | POST | `/auth/login` | 登录，返回 `{ token, user }` |
 | 认证 | GET | `/auth/me` | 当前用户 |
-| 信息发布 | GET | `/items` | 列表；筛选 `type`、`categoryId`、`locationId`、`page`、`pageSize` |
+| 信息发布 | GET | `/items` | 列表；筛选 `keyword`、`type`、`categoryId`、`locationId`、`zone`、`page`、`pageSize` |
 | 信息发布 | POST | `/items` | 发布失物或拾物 |
 | 信息发布 | GET | `/items/{id}` | 详情；登录时带 `myClaim` |
 | 信息发布 | PUT | `/items/{id}` | 编辑，仅发布者 |

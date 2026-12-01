@@ -24,6 +24,10 @@
 
     <sql id="listFilter">
         WHERE i.deleted_at IS NULL
+        <if test="keyword != null and keyword != ''">
+            AND (i.title ILIKE '%' || #{keyword} || '%'
+                 OR i.description ILIKE '%' || #{keyword} || '%')
+        </if>
         <if test="type != null and type != ''">
             AND i.type = #{type}
         </if>

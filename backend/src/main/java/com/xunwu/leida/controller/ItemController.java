@@ -41,13 +41,14 @@ public class ItemController {
 
     @GetMapping
     public ApiResponse<PageResult<ItemVO>> list(
+            @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String type,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) Long locationId,
             @RequestParam(required = false) String zone,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int pageSize) {
-        return ApiResponse.ok(itemService.list(type, categoryId, locationId, zone, page, pageSize));
+        return ApiResponse.ok(itemService.list(keyword, type, categoryId, locationId, zone, page, pageSize));
     }
 
     @PostMapping

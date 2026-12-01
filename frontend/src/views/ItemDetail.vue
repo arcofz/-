@@ -1,77 +1,122 @@
 <template>
-  <div class="page">
+  <div class="page detail-page">
+    <div class="detail-head">
+      <p class="eyebrow">{{ item ? (item.type === 'lost' ? 'LOST ITEM' : 'FOUND ITEM') : 'ITEM DETAIL' }}</p>
+      <h1>信息详情</h1>
+    </div>
+
     <div v-loading="loading">
-      <template v-if="item">
-        <el-card shadow="never" class="detail-card">
-          <div class="detail-layout">
-            <div class="detail-cover">
-              <el-image v-if="item.imageUrl" :src="item.imageUrl" fit="cover" class="cover-img">
-                <template #error>
-                  <div class="cover-empty"><el-icon><Picture /></el-icon></div>
-                </template>
-              </el-image>
-              <div v-else class="cover-empty"><el-icon><Picture /></el-icon></div>
+      <div v-if="item" class="detail-grid">
+        <div class="visual">
+          <el-image v-if="item.imageUrl" :src="item.imageUrl" fit="cover" class="cover-img">
+            <template #error>
+              <div class="cover-empty"><el-icon><Picture /></el-icon></div>
+            </template>
+          </el-image>
+          <div v-else class="cover-empty"><el-icon><Picture /></el-icon></div>
+          <div class="visual-tags">
+            <span class="tag-type">{{ typeLabel }}</span>
+            <span v-if="item.zone === 'student_card'" class="tag-zone">学生卡专区</span>
+          </div>
+        </div>
+
+        <div class="info">
+          <div class="tag-row">
+            <span class="chip-type">{{ typeLabel }}</span>
+            <span class="chip-status">{{ statusLabel }}</span>
+            <span v-if="item.publisherBadge" class="chip-gold">{{ item.publisherBadge }}</span>
+          </div>
+
+          <h2 class="detail-title">{{ item.title }}</h2>
+          <p class="detail-desc">{{ item.description || '暂无描述' }}</p>
+
+          <div class="meta-list">
+            <div class="meta-row">
+              <span>物品类别</span>
+              <strong>{{ item.categoryName || categoryName(item.categoryId) || '未分类' }}</strong>
             </div>
-            <div class="detail-body">
-              <div class="title-row">
-                <h1>{{ item.title }}</h1>
-                <div class="tags">
-                  <StatusTag dict="itemType" :value="item.type" />
-                  <StatusTag dict="itemStatus" :value="item.status" />
-                  <el-tag v-if="item.zone === 'student_card'" type="success" size="small">学生卡专区</el-tag>
-                  <el-tag v-if="item.publisherBadge" type="warning" size="small">{{ item.publisherBadge }}</el-tag>
-                </div>
-              </div>
-              <el-descriptions :column="1" class="info">
-                <el-descriptions-item label="分类">{{ item.categoryName || categoryName(item.categoryId) || '未分类' }}</el-descriptions-item>
-                <el-descriptions-item label="地点">{{ item.locationName || locationName(item.locationId) || '未知地点' }}</el-descriptions-item>
-                <el-descriptions-item label="时间">{{ formatTime(item.eventTime) }}</el-descriptions-item>
-                <el-descriptions-item label="发布者">{{ item.publisherName || '匿名' }}</el-descriptions-item>
-                <el-descriptions-item v-if="auth.isLoggedIn && item.publisherContact" label="联系方式">{{ item.publisherContact }}</el-descriptions-item>
-                <el-descriptions-item label="发布时间">{{ formatTime(item.createdAt) }}</el-descriptions-item>
-                <el-descriptions-item label="AI 关键词">
-                  <template v-if="item.aiKeywords && item.aiKeywords.length">
-                    <el-tag v-for="k in item.aiKeywords" :key="k" size="small" class="ai-tag">{{ k }}</el-tag>
-                    <span class="muted ai-status">{{ item.aiStatus === 'fallback' ? '本地提取' : 'AI 识别' }}</span>
-                  </template>
-                  <span v-else class="muted">{{ item.aiStatus === 'pending' ? '识别中…' : '暂无' }}</span>
-                </el-descriptions-item>
-                <el-descriptions-item label="热度">{{ item.bumpCount || 0 }} 次擦亮</el-descriptions-item>
-              </el-descriptions>
-              <div class="desc">
-                <div class="desc-label">详细描述</div>
-                <p class="pre-wrap desc-text">{{ item.description || '暂无描述' }}</p>
-              </div>
-              <div class="actions">
-                <template v-if="isOwner">
-                  <el-button type="primary" @click="$router.push(`/items/${item.id}/edit`)">编辑</el-button>
-                  <el-button type="success" plain :loading="bumping" @click="onBump">擦亮</el-button>
-                  <el-button type="danger" plain @click="onDelete">删除</el-button>
-                </template>
-                <el-button type="warning" plain @click="$router.push(`/matches/${item.id}`)">匹配推荐</el-button>
-                <el-button
-                  v-if="!isOwner && auth.isLoggedIn"
-                  plain
-                  type="primary"
-                  @click="$router.push(`/messages?itemId=${item.id}&userId=${item.userId}`)"
-                >
-                  联系发布者
-                </el-button>
-                <el-button
-                  v-if="!isOwner && auth.isLoggedIn && item.type === 'found' && ['pending', 'matched', 'claimed'].includes(item.status)"
-                  type="success"
-                  :disabled="claimed"
-                  @click="claimDialogVisible = true"
-                >
-                  {{ claimed ? '已申请' : '我要认领' }}
-                </el-button>
-              </div>
+            <div class="meta-row">
+              <span>地点</span>
+              <strong>{{ item.locationName || locationName(item.locationId) || '未知地点' }}</strong>
+            </div>
+            <div class="meta-row">
+              <span>发生时间</span>
+              <strong>{{ formatTime(item.eventTime) }}</strong>
+            </div>
+            <div class="meta-row">
+              <span>发布者</span>
+              <strong>{{ item.publisherName || '匿名' }}</strong>
+            </div>
+            <div v-if="auth.isLoggedIn && item.publisherContact" class="meta-row">
+              <span>联系方式</span>
+              <strong>{{ item.publisherContact }}</strong>
+            </div>
+            <div class="meta-row">
+              <span>发布时间</span>
+              <strong>{{ formatTime(item.createdAt) }}</strong>
             </div>
           </div>
-        </el-card>
-      </template>
+
+          <div class="ai-box" v-if="item.aiKeywords && item.aiKeywords.length">
+            <div class="ai-head">
+              <span>AI 提取线索</span>
+              <em>{{ item.aiStatus === 'fallback' ? '本地提取' : '视觉模型识别' }}</em>
+            </div>
+            <div class="ai-tags">
+              <span v-for="k in item.aiKeywords" :key="k" class="ai-tag">{{ k }}</span>
+            </div>
+          </div>
+          <p v-else-if="item.aiStatus === 'pending'" class="ai-pending">视觉模型识别中…</p>
+
+          <div class="action-card">
+            <div class="stat-row">
+              <div class="stat">
+                <span>助力值</span>
+                <strong>{{ item.bumpCount || 0 }}</strong>
+              </div>
+              <div class="stat">
+                <span>有效线索</span>
+                <strong>0</strong>
+              </div>
+            </div>
+            <div class="btn-row">
+              <el-button v-if="!auth.isLoggedIn" class="btn-solid" @click="goLogin">登录后提供线索</el-button>
+              <el-button v-if="!auth.isLoggedIn" class="btn-outline" @click="$router.push('/items')">浏览其他信息</el-button>
+              <el-button
+                v-if="canClaim"
+                class="btn-solid"
+                :disabled="claimed"
+                @click="claimDialogVisible = true"
+              >
+                {{ claimed ? '已申请' : '我要认领' }}
+              </el-button>
+              <el-button
+                v-if="!isOwner && auth.isLoggedIn"
+                class="btn-outline"
+                @click="$router.push(`/messages?itemId=${item.id}&userId=${item.userId}`)"
+              >
+                联系发布者
+              </el-button>
+              <el-button v-if="isOwner" class="btn-outline" @click="$router.push(`/items/${item.id}/edit`)">
+                编辑
+              </el-button>
+              <el-button v-if="isOwner" class="btn-soft" :loading="bumping" @click="onBump">擦亮</el-button>
+              <el-button class="btn-ghost" @click="$router.push(`/matches/${item.id}`)">匹配推荐</el-button>
+              <el-button v-if="isOwner" text type="danger" class="delete-link" @click="onDelete">删除</el-button>
+            </div>
+            <p class="note">助力 +1，有效线索 +5；同一用户对同一条信息各限一次。</p>
+          </div>
+        </div>
+      </div>
+
       <el-empty v-else-if="!loading" description="物品不存在或已删除" />
     </div>
+
+    <section v-if="item" class="echo-section">
+      <p class="eyebrow">ECHO</p>
+      <h2>互助回声</h2>
+      <p class="muted">暂无回声。提供有效线索，帮助失主或拾物者更快完成交接。</p>
+    </section>
 
     <el-dialog v-model="claimDialogVisible" title="提交认领申请" width="480px">
       <p class="muted">请描述能证明物品归属的证据（特征、票据、证件信息等），发布者审核通过后即可交接。</p>
@@ -94,7 +139,6 @@ import { createClaim } from '../api/claims'
 import { useAuthStore } from '../stores/auth'
 import { categoryName, locationName } from '../constants/options'
 import { formatTime } from '../utils/format'
-import StatusTag from '../components/StatusTag.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -109,6 +153,14 @@ const claimed = ref(false)
 const bumping = ref(false)
 
 const isOwner = computed(() => auth.user && item.value && Number(item.value.userId) === Number(auth.user.id))
+const canClaim = computed(() =>
+  !isOwner.value && auth.isLoggedIn && item.value?.type === 'found' &&
+  ['pending', 'matched', 'claimed'].includes(item.value.status)
+)
+const typeLabel = computed(() => (item.value?.type === 'lost' ? '寻物' : '招领'))
+const statusLabel = computed(() => ({
+  pending: '寻找中', matched: '已匹配', claimed: '认领中', completed: '已完成', cancelled: '已取消'
+}[item.value?.status] || '寻找中'))
 
 const fetchDetail = async () => {
   loading.value = true
@@ -116,13 +168,16 @@ const fetchDetail = async () => {
   claimed.value = false
   try {
     item.value = await getItem(route.params.id)
-    // api.md §7：详情返回 myClaim，据此初始化「已申请」按钮，不依赖页面内临时状态
     claimed.value = !!item.value.myClaim
   } catch (e) {
     // 404 等错误由空状态兜底
   } finally {
     loading.value = false
   }
+}
+
+const goLogin = () => {
+  router.push({ path: '/login', query: { redirect: route.fullPath } })
 }
 
 const onBump = async () => {
@@ -164,7 +219,6 @@ const onClaim = async () => {
     claimDialogVisible.value = false
     claimEvidence.value = ''
   } catch (e) {
-    // 409：该物品已有本人的认领申请，同步按钮状态防止重复提交
     if (e.code === 409) {
       claimed.value = true
       ElMessage.info(e.message || '你已经提交过认领申请')
@@ -181,28 +235,40 @@ watch(() => route.params.id, fetchDetail)
 </script>
 
 <style scoped>
-.detail-card {
-  border-radius: 10px;
+.detail-page {
+  padding-top: 30px;
 }
 
-.detail-layout {
-  display: flex;
-  gap: 24px;
-  flex-wrap: wrap;
+.detail-head {
+  margin-bottom: 30px;
 }
 
-.detail-cover {
-  width: 320px;
-  height: 240px;
-  border-radius: 8px;
+.detail-head h1 {
+  font-size: clamp(42px, 5vw, 62px);
+  margin: 0;
+  letter-spacing: 0.04em;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 46px;
+  align-items: start;
+}
+
+.visual {
+  position: relative;
+  border-radius: 30px;
   overflow: hidden;
-  background: #eef1f5;
-  flex-shrink: 0;
+  aspect-ratio: 4 / 3;
+  background: linear-gradient(135deg, #e8e3d5, #dcd5c5);
+  border: 1px solid var(--line);
 }
 
 .cover-img {
   width: 100%;
   height: 100%;
+  display: block;
 }
 
 .cover-empty {
@@ -211,66 +277,263 @@ watch(() => route.params.id, fetchDetail)
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #b3bac4;
-  font-size: 48px;
+  color: #b8b09f;
+  font-size: 56px;
 }
 
-.detail-body {
-  flex: 1;
-  min-width: 300px;
-}
-
-.title-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.title-row h1 {
-  margin: 0;
-  font-size: 22px;
-}
-
-.tags {
+.visual-tags {
+  position: absolute;
+  top: 18px;
+  left: 18px;
   display: flex;
   gap: 6px;
 }
 
-.info {
-  margin-top: 12px;
-}
-
-.desc {
-  margin-top: 12px;
-}
-
-.desc-label {
+.tag-type,
+.tag-zone {
+  height: 27px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.94);
+  color: var(--ink);
+  font-size: 11.5px;
   font-weight: 600;
-  font-size: 14px;
-  color: #182c44;
-  margin-bottom: 6px;
 }
 
-.desc-text {
-  color: #4a5568;
-  line-height: 1.7;
-  margin: 0;
+.tag-zone {
+  background: var(--accent);
+  color: #fff;
+}
+
+.tag-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.chip-type,
+.chip-status,
+.chip-gold {
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.chip-type {
+  background: #f6ecda;
+  color: #9a7237;
+}
+
+.chip-status {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.chip-gold {
+  background: rgba(197, 162, 104, 0.16);
+  color: #9a7237;
+}
+
+.detail-title {
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: clamp(32px, 3.4vw, 44px);
+  line-height: 1.25;
+  margin: 0 0 16px;
+  color: var(--ink);
+}
+
+.detail-desc {
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.9;
+  margin: 0 0 22px;
+  white-space: pre-wrap;
+}
+
+.meta-list {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+  margin-bottom: 22px;
+}
+
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 9px 2px;
+  font-size: 13px;
+}
+
+.meta-row span {
+  color: var(--muted);
+}
+
+.meta-row strong {
+  color: var(--ink);
+  font-weight: 500;
+  text-align: right;
+}
+
+.ai-box {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(255, 253, 248, 0.7);
+  border: 1px dashed var(--line-strong);
+}
+
+.ai-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 9px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.ai-head em {
+  font-style: normal;
+  color: var(--gold);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.ai-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .ai-tag {
-  margin-right: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+  font-size: 11.5px;
 }
 
-.ai-status {
-  margin-left: 6px;
+.ai-pending {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0 0 18px;
+}
+
+.action-card {
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 16px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat + .stat {
+  border-left: 1px solid var(--line);
+  padding-left: 20px;
+}
+
+.stat span {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.stat strong {
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 28px;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-solid,
+.btn-outline,
+.btn-soft,
+.btn-ghost {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.btn-solid {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
+}
+
+.btn-outline {
+  background: transparent !important;
+  border: 1px solid var(--line-strong) !important;
+  color: var(--ink) !important;
+}
+
+.btn-soft {
+  background: var(--accent-soft) !important;
+  border: none !important;
+  color: var(--accent-dark) !important;
+}
+
+.btn-ghost {
+  background: transparent !important;
+  border: none !important;
+  color: var(--muted) !important;
+}
+
+.delete-link {
+  margin-left: auto;
   font-size: 12px;
 }
 
-.actions {
-  margin-top: 20px;
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+.note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.echo-section {
+  margin-top: 64px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+
+.echo-section h2 {
+  font-size: 30px;
+  margin: 0 0 12px;
+}
+
+.echo-section .muted {
+  font-size: 13px;
+}
+
+@media (max-width: 980px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
 }
 </style>

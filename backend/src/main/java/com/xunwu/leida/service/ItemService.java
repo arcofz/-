@@ -40,7 +40,7 @@ public class ItemService {
         this.aiImageService = aiImageService;
     }
 
-    public PageResult<ItemVO> list(String type, Long categoryId, Long locationId, String zone, int page, int pageSize) {
+    public PageResult<ItemVO> list(String keyword, String type, Long categoryId, Long locationId, String zone, int page, int pageSize) {
         if (type != null && !type.isEmpty() && !type.equals("lost") && !type.equals("found")) {
             throw new BizException(400, "type 只允许 lost 或 found");
         }
@@ -51,9 +51,9 @@ public class ItemService {
         int safePage = Math.max(page, 1);
         int safePageSize = Math.min(Math.max(pageSize, 1), 50);
         CurrentUser viewer = UserContext.get();
-        long total = itemMapper.count(type, categoryId, locationId, zone);
+        long total = itemMapper.count(keyword, type, categoryId, locationId, zone);
         List<ItemVO> list = itemMapper
-                .findPage(type, categoryId, locationId, zone, (safePage - 1) * safePageSize, safePageSize)
+                .findPage(keyword, type, categoryId, locationId, zone, (safePage - 1) * safePageSize, safePageSize)
                 .stream()
                 .map(item -> ItemVO.from(item, visibleContact(item, viewer)))
                 .toList();

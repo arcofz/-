@@ -148,7 +148,9 @@ const onRegister = () => {
 <style scoped>
 .auth-title {
   text-align: center;
-  font-size: 22px;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  font-size: 30px;
+  color: var(--ink);
   margin: 8px 0 4px;
 }
 

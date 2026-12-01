@@ -183,8 +183,10 @@ const routes = {
   'GET /auth/me': (config) => ok(publicUser(currentUser(config))),
 
   'GET /items': (config) => {
-    const { type, categoryId, locationId, zone, page = 1, pageSize = 12 } = config.params || {}
+    const { keyword, type, categoryId, locationId, zone, page = 1, pageSize = 12 } = config.params || {}
     let list = db.items.filter((i) => !i.deletedAt)
+    if (keyword) list = list.filter((i) =>
+      (i.title || '').includes(keyword) || (i.description || '').includes(keyword))
     if (type) list = list.filter((i) => i.type === type)
     if (categoryId) list = list.filter((i) => i.categoryId === Number(categoryId))
     if (locationId) list = list.filter((i) => i.locationId === Number(locationId))
