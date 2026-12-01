@@ -274,6 +274,12 @@
 
 - `GET /stats/locations`：公开接口，按失物数量返回 Top 10 地点。
 
+### 管理员初始化
+
+- 首次启动且库里没有管理员时，后端读取 `app.admin.init-student-no` / `app.admin.init-password` 创建管理员。
+- 配置方式：`ADMIN_INIT_STUDENT_NO`、`ADMIN_INIT_PASSWORD`，或复制 `backend/application-local.example.yml` 为 `application-local.yml`。
+- 已存在管理员时不会重复创建；已有同号学生账号会被提升为管理员（密码不变）。
+
 ### 后台管理
 
 - 分类：`POST/PUT/DELETE /admin/categories`、`/admin/categories/{id}`。

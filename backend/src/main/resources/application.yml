@@ -2,6 +2,9 @@ server:
   port: 8080
 
 spring:
+  config:
+    # 本地不提交的配置(含 AI Key、初始管理员密码)
+    import: optional:file:./application-local.yml
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/xunwu_leida}
     username: ${DB_USER:postgres}
@@ -36,3 +39,9 @@ app:
   cleanup:
     # 每天 03:00
     cron: ${CLEANUP_CRON:0 0 3 * * *}
+  admin:
+    # 库里没有管理员时,首次启动用这组配置创建
+    init-student-no: ${ADMIN_INIT_STUDENT_NO:}
+    init-password: ${ADMIN_INIT_PASSWORD:}
+    init-name: ${ADMIN_INIT_NAME:管理员}
+    init-contact: ${ADMIN_INIT_CONTACT:}

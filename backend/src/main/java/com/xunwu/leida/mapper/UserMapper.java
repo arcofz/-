@@ -20,6 +20,9 @@ public interface UserMapper {
 
     long count(@Param("keyword") String keyword);
 
+    /** 管理员数量,用于首次启动初始化 */
+    long countAdmins();
+
     /** 管理员修改角色 / 学生卡认证状态 */
     int updateAdmin(@Param("id") Long id,
                     @Param("role") String role,

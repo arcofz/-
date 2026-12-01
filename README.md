@@ -42,9 +42,13 @@ psql -d xunwu_leida -f database/seed.sql
 
 ```bash
 cd backend
-# 设置 DB_URL、DB_USER、DB_PASSWORD、JWT_SECRET
+cp application-local.example.yml application-local.yml
+# 编辑 application-local.yml：初始管理员密码、AI Key、公网地址
+# 也可用环境变量 DB_URL、DB_USER、DB_PASSWORD、JWT_SECRET
 mvn spring-boot:run
 ```
+
+首次启动且库里没有管理员时，会按 `app.admin.init-*` 创建管理员；之后可用该账号登录后台。默认示例密码是 `change-me`，务必修改。
 
 健康检查：`GET http://localhost:8080/api/health`
 
@@ -70,6 +74,7 @@ npm run dev
 ## 文档
 
 - 接口契约：`docs/api.md`
+- AI 配置：`AI_ENABLED`、`AI_API_KEY`、`AI_BASE_URL`、`AI_MODEL`，见 `backend/application-local.example.yml`
 - 建表脚本：`database/schema.sql`
 - AI 扩展：`database/ai_extension.sql`
 

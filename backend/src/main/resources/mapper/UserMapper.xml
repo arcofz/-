@@ -41,6 +41,10 @@
         <include refid="keywordFilter"/>
     </select>
 
+    <select id="countAdmins" resultType="long">
+        SELECT COUNT(*) FROM users WHERE role = 'admin'
+    </select>
+
     <update id="updateAdmin">
         UPDATE users
         SET role = #{role}, student_verified = #{studentVerified}
