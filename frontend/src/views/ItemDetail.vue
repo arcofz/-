@@ -24,7 +24,6 @@
           <div class="tag-row">
             <span class="chip-type">{{ typeLabel }}</span>
             <span class="chip-status">{{ statusLabel }}</span>
-            <span v-if="item.publisherBadge" class="chip-gold">{{ item.publisherBadge }}</span>
           </div>
 
           <h2 class="detail-title">{{ item.title }}</h2>
@@ -315,8 +314,7 @@ watch(() => route.params.id, fetchDetail)
 }
 
 .chip-type,
-.chip-status,
-.chip-gold {
+.chip-status {
   height: 26px;
   display: inline-flex;
   align-items: center;
@@ -334,11 +332,6 @@ watch(() => route.params.id, fetchDetail)
 .chip-status {
   background: var(--accent-soft);
   color: var(--accent-dark);
-}
-
-.chip-gold {
-  background: rgba(197, 162, 104, 0.16);
-  color: #9a7237;
 }
 
 .detail-title {

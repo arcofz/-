@@ -13,8 +13,6 @@
                i.event_time, i.image_url,
                i.zone, i.ai_keywords, i.ai_status, i.bump_count, i.last_bumped_at, i.expire_at,
                i.user_id AS publisher_id, u.name AS publisher_name, u.contact AS publisher_contact,
-               (SELECT COUNT(*) FROM items fi
-                 WHERE fi.user_id = i.user_id AND fi.type = 'found' AND fi.deleted_at IS NULL) AS publisher_found_count,
                i.created_at
         FROM items i
         LEFT JOIN categories c ON c.id = i.category_id

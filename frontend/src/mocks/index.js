@@ -44,7 +44,7 @@ const db = {
     { id: 5, userId: 3, title: '学生证', description: '教学楼A 一层大厅捡到，学院：计算机学院。', type: 'found', status: 'claimed', categoryId: 1, locationId: 3, eventTime: '2026-11-20T10:00:00+08:00', imageUrl: null, deletedAt: null, createdAt: '2026-11-20T10:20:00+08:00', updatedAt: '2026-11-22T09:00:00+08:00' },
     { id: 6, userId: 2, title: '钥匙串', description: '三把钥匙加一个蓝色门禁扣，图书馆门口捡到。', type: 'found', status: 'completed', categoryId: 4, locationId: 1, eventTime: '2026-11-19T08:30:00+08:00', imageUrl: null, deletedAt: null, createdAt: '2026-11-19T09:00:00+08:00', updatedAt: '2026-11-20T16:00:00+08:00' },
     { id: 7, userId: 4, title: '绿色保温杯', description: '图书馆二楼遗失绿色保温杯，杯身有轻微磨痕。', type: 'lost', status: 'matched', categoryId: 5, locationId: 2, eventTime: '2026-11-19T16:00:00+08:00', imageUrl: DEMO_IMG.bottle, deletedAt: null, createdAt: '2026-11-19T16:30:00+08:00', updatedAt: '2026-11-21T10:00:00+08:00' },
-    { id: 8, userId: 2, title: '绿色保温杯', description: '图书馆二楼捡到绿色保温杯，杯身有轻微磨痕。', type: 'found', status: 'matched', categoryId: 5, locationId: 2, eventTime: '2026-11-20T09:00:00+08:00', imageUrl: DEMO_IMG.bottle, zone: 'student_card', bumpCount: 1, lastBumpedAt: '2026-11-22T10:00:00+08:00', deletedAt: null, createdAt: '2026-11-20T09:30:00+08:00', updatedAt: '2026-11-21T10:00:00+08:00' }
+    { id: 8, userId: 2, title: '绿色保温杯', description: '图书馆二楼捡到绿色保温杯，杯身有轻微磨痕。', type: 'found', status: 'matched', categoryId: 5, locationId: 2, eventTime: '2026-11-20T09:00:00+08:00', imageUrl: DEMO_IMG.bottle, bumpCount: 1, lastBumpedAt: '2026-11-22T10:00:00+08:00', deletedAt: null, createdAt: '2026-11-20T09:30:00+08:00', updatedAt: '2026-11-21T10:00:00+08:00' }
   ],
   matches: [
     { id: 1, lostItemId: 7, foundItemId: 8, score: 86.5, status: 'pending', createdAt: '2026-11-21T10:00:00+08:00' },
@@ -111,7 +111,6 @@ const enrichItem = (item, config) => {
     )
     contact = viewer.id === user.id || viewer.role === 'admin' || approvedClaim ? user.contact : maskContact(user.contact)
   }
-  const foundCount = db.items.filter((i) => i.userId === item.userId && i.type === 'found' && !i.deletedAt).length
   return {
     ...item,
     zone: item.zone || 'general',
@@ -122,7 +121,6 @@ const enrichItem = (item, config) => {
     expireAt: item.expireAt || new Date(new Date(item.createdAt).getTime() + 30 * 86400000).toISOString(),
     publisherName: user ? user.name : '',
     publisherContact: contact,
-    publisherBadge: foundCount >= 3 ? '拾物小能手' : null,
     categoryName: cat ? cat.name : '',
     locationName: loc ? (loc.floor ? `${loc.building} ${loc.floor}` : loc.building) : ''
   }

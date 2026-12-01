@@ -26,7 +26,6 @@ public class Item {
     private Integer bumpCount;
     private OffsetDateTime lastBumpedAt;
     private OffsetDateTime expireAt;
-    private Integer publisherFoundCount;
     private Long publisherId;
     private String publisherName;
     private String publisherContact;
@@ -174,14 +173,6 @@ public class Item {
 
     public void setExpireAt(OffsetDateTime expireAt) {
         this.expireAt = expireAt;
-    }
-
-    public Integer getPublisherFoundCount() {
-        return publisherFoundCount;
-    }
-
-    public void setPublisherFoundCount(Integer publisherFoundCount) {
-        this.publisherFoundCount = publisherFoundCount;
     }
 
     public Long getPublisherId() {

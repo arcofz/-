@@ -15,7 +15,7 @@ public record ItemDetailVO(Long id, String title, String description, String typ
                            OffsetDateTime eventTime, String imageUrl, String zone,
                            java.util.List<String> aiKeywords, String aiStatus,
                            Integer bumpCount, OffsetDateTime lastBumpedAt, OffsetDateTime expireAt,
-                           Long userId, String publisherName, String publisherContact, String publisherBadge,
+                           Long userId, String publisherName, String publisherContact,
                            OffsetDateTime createdAt, MyClaimVO myClaim) {
 
     public static ItemDetailVO from(Item item, String contact, MyClaimVO myClaim) {
@@ -26,7 +26,7 @@ public record ItemDetailVO(Long id, String title, String description, String typ
                 item.getEventTime(), item.getImageUrl(), item.getZone(),
                 ItemVO.keywords(item.getAiKeywords()), item.getAiStatus(),
                 item.getBumpCount(), item.getLastBumpedAt(), item.getExpireAt(),
-                item.getPublisherId(), item.getPublisherName(), contact, ItemVO.badge(item.getPublisherFoundCount()),
+                item.getPublisherId(), item.getPublisherName(), contact,
                 item.getCreatedAt(), myClaim);
     }
 }

@@ -56,7 +56,7 @@ SELECT u.id, '黑色双肩包',
        '图书馆一楼自习区捡到黑色双肩包，包身有黄色小标，内有两本书。',
        'found', 'pending', c.id, l.id, '2026-12-01T10:00:00+08:00',
        'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900&q=80',
-       'student_card', '背包,黑色,双肩包,户外,旅行,学生,LEVOX', 'done', 1, now()
+       'general', '背包,黑色,双肩包,户外,旅行,学生,LEVOX', 'done', 1, now()
 FROM users u, categories c, locations l
 WHERE u.student_no = '2023001' AND c.name = '其他'
   AND l.building = '图书馆' AND l.floor = '1F'

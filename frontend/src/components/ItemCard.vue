@@ -11,7 +11,6 @@
         <span class="tag-type">{{ typeText }}</span>
         <span v-if="item.zone === 'student_card'" class="tag-zone">学生卡专区</span>
       </div>
-      <span v-if="item.publisherBadge" class="badge-gold">{{ item.publisherBadge }}</span>
     </div>
 
     <div class="body">
@@ -125,21 +124,6 @@ const statusClass = computed(() => `s-${props.item.status || 'pending'}`)
 .tag-zone {
   background: rgba(14, 107, 88, 0.9);
   color: #fff;
-}
-
-.badge-gold {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  height: 25px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 11px;
-  border-radius: 999px;
-  background: rgba(197, 162, 104, 0.94);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 600;
 }
 
 .body {
