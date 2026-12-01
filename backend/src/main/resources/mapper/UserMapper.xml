@@ -4,20 +4,20 @@
 <mapper namespace="com.xunwu.leida.mapper.UserMapper">
 
     <select id="findByStudentNo" resultType="com.xunwu.leida.entity.User">
-        SELECT id, student_no, name, role, contact, password_hash, created_at
+        SELECT id, student_no, name, role, contact, password_hash, student_card_no, student_verified, created_at
         FROM users
         WHERE student_no = #{studentNo}
     </select>
 
     <select id="findById" resultType="com.xunwu.leida.entity.User">
-        SELECT id, student_no, name, role, contact, password_hash, created_at
+        SELECT id, student_no, name, role, contact, password_hash, student_card_no, student_verified, created_at
         FROM users
         WHERE id = #{id}
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO users (student_no, name, role, contact, password_hash)
-        VALUES (#{studentNo}, #{name}, #{role}, #{contact}, #{passwordHash})
+        INSERT INTO users (student_no, name, role, contact, password_hash, student_card_no, student_verified)
+        VALUES (#{studentNo}, #{name}, #{role}, #{contact}, #{passwordHash}, #{studentCardNo}, COALESCE(#{studentVerified}, FALSE))
     </insert>
 
     <sql id="keywordFilter">
@@ -28,7 +28,7 @@
     </sql>
 
     <select id="findPage" resultType="com.xunwu.leida.entity.User">
-        SELECT id, student_no, name, role, contact, created_at
+        SELECT id, student_no, name, role, contact, student_card_no, student_verified, created_at
         FROM users
         <include refid="keywordFilter"/>
         ORDER BY id
@@ -40,5 +40,11 @@
         FROM users
         <include refid="keywordFilter"/>
     </select>
+
+    <update id="updateAdmin">
+        UPDATE users
+        SET role = #{role}, student_verified = #{studentVerified}
+        WHERE id = #{id}
+    </update>
 
 </mapper>

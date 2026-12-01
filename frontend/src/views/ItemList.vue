@@ -7,6 +7,11 @@
 
     <el-card shadow="never" class="filter-card">
       <div class="filters">
+        <el-radio-group v-model="filters.zone" @change="onFilterChange">
+          <el-radio-button value="">全部专区</el-radio-button>
+          <el-radio-button value="general">普通</el-radio-button>
+          <el-radio-button value="student_card">学生卡专区</el-radio-button>
+        </el-radio-group>
         <el-radio-group v-model="filters.type" @change="onFilterChange">
           <el-radio-button value="">全部</el-radio-button>
           <el-radio-button value="lost">失物</el-radio-button>
@@ -50,7 +55,7 @@ const list = ref([])
 const total = ref(0)
 const page = ref(1)
 const pageSize = 12
-const filters = reactive({ type: '', category: null, location: null })
+const filters = reactive({ type: '', zone: '', category: null, location: null })
 // 下拉选项优先走公开接口（api.md §1），接口失败时回退种子常量
 const categories = ref(CATEGORIES)
 const locations = ref(LOCATIONS)
@@ -60,6 +65,7 @@ const fetchList = async () => {
   try {
     const data = await getItems({
       type: filters.type || undefined,
+      zone: filters.zone || undefined,
       categoryId: filters.category ?? undefined,
       locationId: filters.location ?? undefined,
       page: page.value,

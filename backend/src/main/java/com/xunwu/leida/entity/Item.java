@@ -20,6 +20,13 @@ public class Item {
     private String building;
     private OffsetDateTime eventTime;
     private String imageUrl;
+    private String zone;
+    private String aiKeywords;
+    private String aiStatus;
+    private Integer bumpCount;
+    private OffsetDateTime lastBumpedAt;
+    private OffsetDateTime expireAt;
+    private Integer publisherFoundCount;
     private Long publisherId;
     private String publisherName;
     private String publisherContact;
@@ -119,6 +126,62 @@ public class Item {
 
     public void setImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
+    }
+
+    public String getZone() {
+        return zone;
+    }
+
+    public void setZone(String zone) {
+        this.zone = zone;
+    }
+
+    public String getAiKeywords() {
+        return aiKeywords;
+    }
+
+    public void setAiKeywords(String aiKeywords) {
+        this.aiKeywords = aiKeywords;
+    }
+
+    public String getAiStatus() {
+        return aiStatus;
+    }
+
+    public void setAiStatus(String aiStatus) {
+        this.aiStatus = aiStatus;
+    }
+
+    public Integer getBumpCount() {
+        return bumpCount;
+    }
+
+    public void setBumpCount(Integer bumpCount) {
+        this.bumpCount = bumpCount;
+    }
+
+    public OffsetDateTime getLastBumpedAt() {
+        return lastBumpedAt;
+    }
+
+    public void setLastBumpedAt(OffsetDateTime lastBumpedAt) {
+        this.lastBumpedAt = lastBumpedAt;
+    }
+
+    public OffsetDateTime getExpireAt() {
+        return expireAt;
+    }
+
+    public void setExpireAt(OffsetDateTime expireAt) {
+        this.expireAt = expireAt;
+    }
+
+    public Integer getPublisherFoundCount() {
+        return publisherFoundCount;
+    }
+
+    public void setPublisherFoundCount(Integer publisherFoundCount) {
+        this.publisherFoundCount = publisherFoundCount;
     }
 
     public Long getPublisherId() {

@@ -12,8 +12,10 @@ import java.time.OffsetDateTime;
 @JsonInclude(JsonInclude.Include.ALWAYS)
 public record ItemDetailVO(Long id, String title, String description, String type, String status,
                            Long categoryId, String categoryName, Long locationId, String locationName,
-                           OffsetDateTime eventTime, String imageUrl,
-                           Long userId, String publisherName, String publisherContact,
+                           OffsetDateTime eventTime, String imageUrl, String zone,
+                           java.util.List<String> aiKeywords, String aiStatus,
+                           Integer bumpCount, OffsetDateTime lastBumpedAt, OffsetDateTime expireAt,
+                           Long userId, String publisherName, String publisherContact, String publisherBadge,
                            OffsetDateTime createdAt, MyClaimVO myClaim) {
 
     public static ItemDetailVO from(Item item, String contact, MyClaimVO myClaim) {
@@ -21,8 +23,10 @@ public record ItemDetailVO(Long id, String title, String description, String typ
                 item.getType(), item.getStatus(),
                 item.getCategoryId(), item.getCategoryName(),
                 item.getLocationId(), item.getLocationName(),
-                item.getEventTime(), item.getImageUrl(),
-                item.getPublisherId(), item.getPublisherName(), contact,
+                item.getEventTime(), item.getImageUrl(), item.getZone(),
+                ItemVO.keywords(item.getAiKeywords()), item.getAiStatus(),
+                item.getBumpCount(), item.getLastBumpedAt(), item.getExpireAt(),
+                item.getPublisherId(), item.getPublisherName(), contact, ItemVO.badge(item.getPublisherFoundCount()),
                 item.getCreatedAt(), myClaim);
     }
 }

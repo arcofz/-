@@ -13,4 +13,19 @@
         SELECT EXISTS (SELECT 1 FROM locations WHERE id = #{id})
     </select>
 
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO locations (building, floor, parent_id)
+        VALUES (#{building}, #{floor}, #{parentId})
+    </insert>
+
+    <update id="update">
+        UPDATE locations
+        SET building = #{building}, floor = #{floor}, parent_id = #{parentId}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM locations WHERE id = #{id}
+    </delete>
+
 </mapper>

@@ -44,9 +44,10 @@ public class ItemController {
             @RequestParam(required = false) String type,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) Long locationId,
+            @RequestParam(required = false) String zone,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int pageSize) {
-        return ApiResponse.ok(itemService.list(type, categoryId, locationId, page, pageSize));
+        return ApiResponse.ok(itemService.list(type, categoryId, locationId, zone, page, pageSize));
     }
 
     @PostMapping
@@ -69,5 +70,10 @@ public class ItemController {
     public ApiResponse<Void> delete(@PathVariable long id) {
         itemService.delete(id);
         return ApiResponse.ok(null);
+    }
+
+    @PostMapping("/{id}/bump")
+    public ApiResponse<ItemDetailVO> bump(@PathVariable long id) {
+        return ApiResponse.ok(itemService.bump(id));
     }
 }

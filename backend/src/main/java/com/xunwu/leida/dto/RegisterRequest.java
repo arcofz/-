@@ -24,6 +24,9 @@ public class RegisterRequest {
     @Size(max = 128, message = "联系方式过长")
     private String contact;
 
+    @Size(max = 32, message = "学生卡号过长")
+    private String studentCardNo;
+
     public String getStudentNo() {
         return studentNo;
     }
@@ -54,5 +57,13 @@ public class RegisterRequest {
 
     public void setContact(String contact) {
         this.contact = contact;
+    }
+
+    public String getStudentCardNo() {
+        return studentCardNo;
+    }
+
+    public void setStudentCardNo(String studentCardNo) {
+        this.studentCardNo = studentCardNo;
     }
 }

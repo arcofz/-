@@ -39,3 +39,8 @@ export function updateItem(id, data) {
 export function deleteItem(id) {
   return http.delete(`/items/${id}`)
 }
+
+// POST /items/{id}/bump 擦亮，仅发布者/管理员，24 小时内一次
+export function bumpItem(id) {
+  return http.post(`/items/${id}/bump`)
+}

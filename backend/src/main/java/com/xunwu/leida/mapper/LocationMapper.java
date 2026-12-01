@@ -10,4 +10,10 @@ public interface LocationMapper {
     List<Location> findAll();
 
     boolean existsById(@Param("id") Long id);
+
+    int insert(Location location);
+
+    int update(Location location);
+
+    int delete(@Param("id") Long id);
 }

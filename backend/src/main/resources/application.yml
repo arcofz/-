@@ -26,3 +26,13 @@ app:
     # 相对 backend 工作目录;public-base-url 为空时返回 /uploads/xxx
     dir: ${UPLOAD_DIR:uploads}
     public-base-url: ${UPLOAD_PUBLIC_BASE_URL:}
+  public-base-url: ${APP_PUBLIC_BASE_URL:}
+  ai:
+    # 配置 AI_API_KEY 后启用;兼容 OpenAI 协议的视觉模型接口
+    enabled: ${AI_ENABLED:false}
+    base-url: ${AI_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:qwen-vl-plus}
+  cleanup:
+    # 每天 03:00
+    cron: ${CLEANUP_CRON:0 0 3 * * *}

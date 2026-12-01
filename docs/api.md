@@ -234,3 +234,53 @@
 - 文件名：`UUID.扩展名`（白名单 jpg/jpeg/png/gif/webp），不使用原始文件名。
 - 访问路径：`/uploads/{filename}`，由后端静态资源映射直接对外提供。
 - 返回 URL：`{UPLOAD_PUBLIC_BASE_URL}/uploads/{filename}`；`UPLOAD_PUBLIC_BASE_URL` 为空时返回相对路径 `/uploads/{filename}`。
+
+
+## 2026-12-01 扩展功能
+
+### 学生卡专区
+
+- `users` 增加 `student_card_no`、`student_verified`；注册可传 `studentCardNo`，默认未认证。
+- `items` 增加 `zone`，取值 `general` / `student_card`。
+- 发布或编辑到 `student_card` 专区要求用户已认证（管理员例外），否则 403。
+- `GET /items` 增加 `zone` 筛选参数。
+- 管理员用 `PATCH /admin/users/{id}` 修改 `role` 和 `studentVerified`。
+
+### AI 识图
+
+- `items` 增加 `ai_keywords TEXT`（逗号分隔）和 `ai_status`（`none/pending/done/fallback/failed`）。
+- 配置项：`AI_ENABLED`、`AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`；兼容 OpenAI Chat Completions 的视觉模型接口。
+- 上传接口返回的是相对 URL 时，模型无法直接访问；配置 `APP_PUBLIC_BASE_URL`（如 `https://your-host`）后会自动补成绝对地址，未配置则回退本地关键词。
+- 发布带 `imageUrl` 时异步提取类别/颜色/品牌/关键词；未配置 Key 或调用失败时回退标题/描述关键词，`ai_status=fallback`。
+- 物品列表/详情返回 `aiKeywords` 数组和 `aiStatus`；匹配文本相似度会合并 AI 关键词。
+
+### 擦亮与定时清理
+
+- `items` 增加 `bump_count`、`last_bumped_at`、`expire_at`（默认创建后 30 天）。
+- `POST /items/{id}/bump`：发布者/管理员，24 小时内只能一次；热度 +1，有效期延长 30 天。
+- 列表按 `COALESCE(last_bumped_at, created_at)` 倒序。
+- `ItemCleanupJob` 每天 03:00 软删除过期、已完成/已取消超过 7 天的物品；管理员也可 `POST /admin/cleanup` 手动触发。
+
+### 聊天
+
+- 新增 `messages` 表：`item_id, sender_id, receiver_id, content, is_read, created_at`。
+- `GET /messages/conversations`：会话列表（物品、对方、最后一条、未读数）。
+- `GET /messages?itemId=&otherUserId=`：聊天记录，并标记对方消息已读。
+- `POST /messages`：发送 `{ itemId, receiverId, content }`。
+- `POST /messages/read?itemId=&otherUserId=`：标记已读。
+- 聊天双方必须有一方是物品发布者。
+
+### 高遗失地点
+
+- `GET /stats/locations`：公开接口，按失物数量返回 Top 10 地点。
+
+### 后台管理
+
+- 分类：`POST/PUT/DELETE /admin/categories`、`/admin/categories/{id}`。
+- 地点：`POST/PUT/DELETE /admin/locations`、`/admin/locations/{id}`。
+- 用户：`PATCH /admin/users/{id}`，可改角色和学生卡认证。
+- 统计和地点排行仍在 `GET /admin/stats`、`GET /stats/locations`。
+
+### 数据库迁移
+
+存量库执行 `database/migrations/20261201_full_features.sql`；新库直接跑 `database/schema.sql`。

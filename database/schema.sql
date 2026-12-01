@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS users (
                   CHECK (role IN ('student', 'admin')),
     contact       VARCHAR(128),
     password_hash VARCHAR(255) NOT NULL,
+    student_card_no   VARCHAR(32),
+    student_verified  BOOLEAN NOT NULL DEFAULT FALSE,
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
@@ -40,6 +42,14 @@ CREATE TABLE IF NOT EXISTS items (
     location_id BIGINT REFERENCES locations(id) ON DELETE SET NULL,
     event_time  TIMESTAMPTZ NOT NULL,
     image_url   VARCHAR(512),
+    zone        VARCHAR(16) NOT NULL DEFAULT 'general'
+                CHECK (zone IN ('general', 'student_card')),
+    ai_keywords TEXT,
+    ai_status   VARCHAR(16) NOT NULL DEFAULT 'none'
+                CHECK (ai_status IN ('none', 'pending', 'done', 'fallback', 'failed')),
+    bump_count      INTEGER NOT NULL DEFAULT 0,
+    last_bumped_at  TIMESTAMPTZ,
+    expire_at       TIMESTAMPTZ NOT NULL DEFAULT now() + INTERVAL '30 days',
     deleted_at  TIMESTAMPTZ,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -87,12 +97,28 @@ CREATE TABLE IF NOT EXISTS notifications (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS messages (
+    id          BIGSERIAL PRIMARY KEY,
+    item_id     BIGINT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    sender_id   BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    receiver_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    content     TEXT NOT NULL,
+    is_read     BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT ck_message_not_self CHECK (sender_id <> receiver_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_items_status_type ON items (status, type) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_items_category ON items (category_id);
 CREATE INDEX IF NOT EXISTS idx_items_location ON items (location_id);
+CREATE INDEX IF NOT EXISTS idx_items_zone ON items (zone, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_items_expire ON items (expire_at) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_items_bump ON items (last_bumped_at DESC NULLS LAST);
 CREATE INDEX IF NOT EXISTS idx_matches_lost ON matches (lost_item_id);
 CREATE INDEX IF NOT EXISTS idx_matches_found ON matches (found_item_id);
 CREATE INDEX IF NOT EXISTS idx_claims_item ON claims (item_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON notifications (user_id, is_read);
+CREATE INDEX IF NOT EXISTS idx_messages_item ON messages (item_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_messages_receiver_unread ON messages (receiver_id, is_read);
 
 COMMIT;
