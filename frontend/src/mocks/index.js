@@ -16,6 +16,12 @@ let seq = 100
 const nextId = () => ++seq
 
 const IMG = (seed) => `https://picsum.photos/seed/xunwu${seed}/400/300`
+const DEMO_IMG = {
+  umbrella: 'https://images.unsplash.com/photo-1519692933481-e162a57d6721?w=900&q=80',
+  backpack: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900&q=80',
+  earbuds: 'https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?w=900&q=80',
+  bottle: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=900&q=80'
+}
 
 const db = {
   categories: CATEGORIES.map((c) => ({ ...c })),
@@ -31,14 +37,14 @@ const db = {
     { id: 4, studentNo: '2021003', name: '王五', role: 'student', contact: '13855556666', password: '123456', studentCardNo: 'S2021003', studentVerified: false }
   ],
   items: [
-    { id: 1, userId: 2, title: '黑色折叠伞', description: '周四下午在图书馆三楼自习室遗失，伞柄有蓝色挂绳。', type: 'lost', status: 'pending', categoryId: 3, locationId: 1, eventTime: '2026-11-20T14:30:00+08:00', imageUrl: IMG(1), deletedAt: null, createdAt: '2026-11-20T15:00:00+08:00', updatedAt: '2026-11-20T15:00:00+08:00' },
+    { id: 1, userId: 2, title: '黑色折叠伞', description: '周四下午在图书馆三楼自习室遗失，伞柄有蓝色挂绳。', type: 'lost', status: 'pending', categoryId: 3, locationId: 1, eventTime: '2026-11-20T14:30:00+08:00', imageUrl: DEMO_IMG.umbrella, deletedAt: null, createdAt: '2026-11-20T15:00:00+08:00', updatedAt: '2026-11-20T15:00:00+08:00' },
     { id: 2, userId: 3, title: '校园卡', description: '学号 2021002，卡套是深绿色。', type: 'lost', status: 'pending', categoryId: 1, locationId: 4, eventTime: '2026-11-21T12:00:00+08:00', imageUrl: null, deletedAt: null, createdAt: '2026-11-21T12:30:00+08:00', updatedAt: '2026-11-21T12:30:00+08:00' },
-    { id: 3, userId: 4, title: 'AirPods 耳机仓', description: '白色充电仓，右耳有划痕，操场看台附近丢失。', type: 'lost', status: 'pending', categoryId: 2, locationId: 5, eventTime: '2026-11-21T17:40:00+08:00', imageUrl: IMG(3), deletedAt: null, createdAt: '2026-11-21T18:00:00+08:00', updatedAt: '2026-11-21T18:00:00+08:00' },
-    { id: 4, userId: 2, title: '黑色雨伞', description: '食堂一楼捡到一把黑色长柄伞，伞面完好。', type: 'found', status: 'pending', categoryId: 3, locationId: 4, eventTime: '2026-11-21T13:00:00+08:00', imageUrl: IMG(4), deletedAt: null, createdAt: '2026-11-21T13:20:00+08:00', updatedAt: '2026-11-21T13:20:00+08:00' },
-    { id: 5, userId: 3, title: '学生证', description: '教学楼A 一层大厅捡到，学院：计算机学院。', type: 'found', status: 'claimed', categoryId: 1, locationId: 3, eventTime: '2026-11-20T10:00:00+08:00', imageUrl: IMG(5), deletedAt: null, createdAt: '2026-11-20T10:20:00+08:00', updatedAt: '2026-11-22T09:00:00+08:00' },
-    { id: 6, userId: 2, title: '钥匙串', description: '三把钥匙加一个蓝色门禁扣，图书馆门口捡到。', type: 'found', status: 'completed', categoryId: 4, locationId: 1, eventTime: '2026-11-19T08:30:00+08:00', imageUrl: IMG(6), deletedAt: null, createdAt: '2026-11-19T09:00:00+08:00', updatedAt: '2026-11-20T16:00:00+08:00' },
-    { id: 7, userId: 4, title: '水杯', description: '粉色保温杯，杯身贴有卡通贴纸。', type: 'lost', status: 'matched', categoryId: 5, locationId: 2, eventTime: '2026-11-19T16:00:00+08:00', imageUrl: IMG(7), deletedAt: null, createdAt: '2026-11-19T16:30:00+08:00', updatedAt: '2026-11-21T10:00:00+08:00' },
-    { id: 8, userId: 2, title: '粉色保温杯', description: '图书馆二楼捡到，杯身有卡通贴纸。', type: 'found', status: 'matched', categoryId: 5, locationId: 2, eventTime: '2026-11-20T09:00:00+08:00', imageUrl: IMG(8), deletedAt: null, createdAt: '2026-11-20T09:30:00+08:00', updatedAt: '2026-11-21T10:00:00+08:00' }
+    { id: 3, userId: 4, title: 'AirPods 耳机仓', description: '白色充电仓，右耳有划痕，操场看台附近丢失。', type: 'lost', status: 'pending', categoryId: 2, locationId: 5, eventTime: '2026-11-21T17:40:00+08:00', imageUrl: DEMO_IMG.earbuds, deletedAt: null, createdAt: '2026-11-21T18:00:00+08:00', updatedAt: '2026-11-21T18:00:00+08:00' },
+    { id: 4, userId: 2, title: '黑色雨伞', description: '食堂一楼捡到一把黑色长柄伞，伞面完好。', type: 'found', status: 'pending', categoryId: 3, locationId: 4, eventTime: '2026-11-21T13:00:00+08:00', imageUrl: DEMO_IMG.umbrella, deletedAt: null, createdAt: '2026-11-21T13:20:00+08:00', updatedAt: '2026-11-21T13:20:00+08:00' },
+    { id: 5, userId: 3, title: '学生证', description: '教学楼A 一层大厅捡到，学院：计算机学院。', type: 'found', status: 'claimed', categoryId: 1, locationId: 3, eventTime: '2026-11-20T10:00:00+08:00', imageUrl: null, deletedAt: null, createdAt: '2026-11-20T10:20:00+08:00', updatedAt: '2026-11-22T09:00:00+08:00' },
+    { id: 6, userId: 2, title: '钥匙串', description: '三把钥匙加一个蓝色门禁扣，图书馆门口捡到。', type: 'found', status: 'completed', categoryId: 4, locationId: 1, eventTime: '2026-11-19T08:30:00+08:00', imageUrl: null, deletedAt: null, createdAt: '2026-11-19T09:00:00+08:00', updatedAt: '2026-11-20T16:00:00+08:00' },
+    { id: 7, userId: 4, title: '绿色保温杯', description: '图书馆二楼遗失绿色保温杯，杯身有轻微磨痕。', type: 'lost', status: 'matched', categoryId: 5, locationId: 2, eventTime: '2026-11-19T16:00:00+08:00', imageUrl: DEMO_IMG.bottle, deletedAt: null, createdAt: '2026-11-19T16:30:00+08:00', updatedAt: '2026-11-21T10:00:00+08:00' },
+    { id: 8, userId: 2, title: '绿色保温杯', description: '图书馆二楼捡到绿色保温杯，杯身有轻微磨痕。', type: 'found', status: 'matched', categoryId: 5, locationId: 2, eventTime: '2026-11-20T09:00:00+08:00', imageUrl: DEMO_IMG.bottle, zone: 'student_card', bumpCount: 1, lastBumpedAt: '2026-11-22T10:00:00+08:00', deletedAt: null, createdAt: '2026-11-20T09:30:00+08:00', updatedAt: '2026-11-21T10:00:00+08:00' }
   ],
   matches: [
     { id: 1, lostItemId: 7, foundItemId: 8, score: 86.5, status: 'pending', createdAt: '2026-11-21T10:00:00+08:00' },

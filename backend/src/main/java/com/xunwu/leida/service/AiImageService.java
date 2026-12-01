@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
@@ -46,7 +47,10 @@ public class AiImageService {
     public AiImageService(ItemMapper itemMapper, ObjectMapper objectMapper) {
         this.itemMapper = itemMapper;
         this.objectMapper = objectMapper;
-        this.restClient = RestClient.create();
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(10_000);
+        factory.setReadTimeout(45_000);
+        this.restClient = RestClient.builder().requestFactory(factory).build();
     }
 
     @Async
