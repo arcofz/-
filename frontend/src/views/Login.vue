@@ -39,6 +39,9 @@
         <el-form-item prop="contact">
           <el-input v-model="registerForm.contact" placeholder="联系方式（必填，用于交接联系）" size="large" />
         </el-form-item>
+        <el-form-item prop="studentCardNo">
+          <el-input v-model="registerForm.studentCardNo" placeholder="学生卡号（选填，管理员认证后可发学生卡专区）" size="large" />
+        </el-form-item>
         <el-button type="primary" size="large" class="submit-btn" :loading="submitting" @click="onRegister">注册</el-button>
       </el-form>
 
@@ -67,7 +70,7 @@ const loginFormRef = ref(null)
 const registerFormRef = ref(null)
 
 const loginForm = reactive({ studentNo: '', password: '' })
-const registerForm = reactive({ studentNo: '', name: '', password: '', confirmPassword: '', contact: '' })
+const registerForm = reactive({ studentNo: '', name: '', password: '', confirmPassword: '', contact: '', studentCardNo: '' })
 
 const loginRules = {
   studentNo: [{ required: true, message: '请输入学号', trigger: 'blur' }],
@@ -126,7 +129,8 @@ const onRegister = () => {
         studentNo: registerForm.studentNo,
         name: registerForm.name,
         password: registerForm.password,
-        contact: registerForm.contact || undefined
+        contact: registerForm.contact,
+        studentCardNo: registerForm.studentCardNo || undefined
       })
       ElMessage.success('注册成功，请登录')
       loginForm.studentNo = registerForm.studentNo

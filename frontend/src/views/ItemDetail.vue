@@ -18,6 +18,8 @@
                 <div class="tags">
                   <StatusTag dict="itemType" :value="item.type" />
                   <StatusTag dict="itemStatus" :value="item.status" />
+                  <el-tag v-if="item.zone === 'student_card'" type="success" size="small">学生卡专区</el-tag>
+                  <el-tag v-if="item.publisherBadge" type="warning" size="small">{{ item.publisherBadge }}</el-tag>
                 </div>
               </div>
               <el-descriptions :column="1" class="info">
@@ -27,6 +29,14 @@
                 <el-descriptions-item label="发布者">{{ item.publisherName || '匿名' }}</el-descriptions-item>
                 <el-descriptions-item v-if="auth.isLoggedIn && item.publisherContact" label="联系方式">{{ item.publisherContact }}</el-descriptions-item>
                 <el-descriptions-item label="发布时间">{{ formatTime(item.createdAt) }}</el-descriptions-item>
+                <el-descriptions-item label="AI 关键词">
+                  <template v-if="item.aiKeywords && item.aiKeywords.length">
+                    <el-tag v-for="k in item.aiKeywords" :key="k" size="small" class="ai-tag">{{ k }}</el-tag>
+                    <span class="muted ai-status">{{ item.aiStatus === 'fallback' ? '本地提取' : 'AI 识别' }}</span>
+                  </template>
+                  <span v-else class="muted">{{ item.aiStatus === 'pending' ? '识别中…' : '暂无' }}</span>
+                </el-descriptions-item>
+                <el-descriptions-item label="热度">{{ item.bumpCount || 0 }} 次擦亮</el-descriptions-item>
               </el-descriptions>
               <div class="desc">
                 <div class="desc-label">详细描述</div>
@@ -35,9 +45,18 @@
               <div class="actions">
                 <template v-if="isOwner">
                   <el-button type="primary" @click="$router.push(`/items/${item.id}/edit`)">编辑</el-button>
+                  <el-button type="success" plain :loading="bumping" @click="onBump">擦亮</el-button>
                   <el-button type="danger" plain @click="onDelete">删除</el-button>
                 </template>
                 <el-button type="warning" plain @click="$router.push(`/matches/${item.id}`)">匹配推荐</el-button>
+                <el-button
+                  v-if="!isOwner && auth.isLoggedIn"
+                  plain
+                  type="primary"
+                  @click="$router.push(`/messages?itemId=${item.id}&userId=${item.userId}`)"
+                >
+                  联系发布者
+                </el-button>
                 <el-button
                   v-if="!isOwner && auth.isLoggedIn && item.type === 'found' && ['pending', 'matched', 'claimed'].includes(item.status)"
                   type="success"
@@ -70,7 +89,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Picture } from '@element-plus/icons-vue'
-import { getItem, deleteItem } from '../api/items'
+import { getItem, deleteItem, bumpItem } from '../api/items'
 import { createClaim } from '../api/claims'
 import { useAuthStore } from '../stores/auth'
 import { categoryName, locationName } from '../constants/options'
@@ -87,6 +106,7 @@ const claimDialogVisible = ref(false)
 const claimEvidence = ref('')
 const claimSubmitting = ref(false)
 const claimed = ref(false)
+const bumping = ref(false)
 
 const isOwner = computed(() => auth.user && item.value && Number(item.value.userId) === Number(auth.user.id))
 
@@ -102,6 +122,18 @@ const fetchDetail = async () => {
     // 404 等错误由空状态兜底
   } finally {
     loading.value = false
+  }
+}
+
+const onBump = async () => {
+  bumping.value = true
+  try {
+    item.value = await bumpItem(item.value.id)
+    ElMessage.success('擦亮成功，有效期延长 30 天')
+  } catch (e) {
+    ElMessage.error(e.message || '擦亮失败')
+  } finally {
+    bumping.value = false
   }
 }
 
@@ -224,6 +256,15 @@ watch(() => route.params.id, fetchDetail)
   color: #4a5568;
   line-height: 1.7;
   margin: 0;
+}
+
+.ai-tag {
+  margin-right: 6px;
+}
+
+.ai-status {
+  margin-left: 6px;
+  font-size: 12px;
 }
 
 .actions {

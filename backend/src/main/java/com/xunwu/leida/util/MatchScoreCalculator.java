@@ -61,8 +61,8 @@ public final class MatchScoreCalculator {
 
         // 文本：title + description 的 Dice 相似度 * 15
         double similarity = TextSimilarity.similarity(
-                joinText(lost.getTitle(), lost.getDescription()),
-                joinText(found.getTitle(), found.getDescription()));
+                joinText(lost.getTitle(), lost.getDescription(), lost.getAiKeywords()),
+                joinText(found.getTitle(), found.getDescription(), found.getAiKeywords()));
         double textScore = similarity * 15;
         if (textScore > 0) {
             reasons.add(String.format("文本相似度 %.2f +%s", similarity,
@@ -75,8 +75,10 @@ public final class MatchScoreCalculator {
         return new Result(score, reasons, similarity);
     }
 
-    private static String joinText(String title, String description) {
-        return Objects.requireNonNullElse(title, "") + " " + Objects.requireNonNullElse(description, "");
+    private static String joinText(String title, String description, String aiKeywords) {
+        return Objects.requireNonNullElse(title, "") + " "
+                + Objects.requireNonNullElse(description, "") + " "
+                + Objects.requireNonNullElse(aiKeywords, "");
     }
 
     /** 时间差的中文短句：不足 1 小时按分钟，不足 24 小时按小时，其余按天 */

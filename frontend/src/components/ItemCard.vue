@@ -14,6 +14,11 @@
     </div>
     <div class="body">
       <div class="title" :title="item.title">{{ item.title }}</div>
+      <div class="badges">
+        <el-tag v-if="item.zone === 'student_card'" size="small" type="success">学生卡专区</el-tag>
+        <el-tag v-if="item.publisherBadge" size="small" type="warning">{{ item.publisherBadge }}</el-tag>
+        <el-tag v-if="item.bumpCount > 0" size="small" type="info">热度 {{ item.bumpCount }}</el-tag>
+      </div>
       <div class="desc">{{ item.description || '暂无描述' }}</div>
       <div class="meta">
         <span class="meta-item"><el-icon><Folder /></el-icon>{{ categoryName(item.categoryId) || '未分类' }}</span>
@@ -43,6 +48,12 @@ const goDetail = () => {
 </script>
 
 <style scoped>
+.badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 4px 0;
+}
 .item-card {
   cursor: pointer;
   border-radius: 10px;

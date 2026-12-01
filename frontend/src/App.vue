@@ -7,6 +7,7 @@
         <router-link to="/items">失物列表</router-link>
         <router-link to="/publish">发布</router-link>
         <router-link v-if="auth.isLoggedIn" to="/claims">我的认领</router-link>
+        <router-link v-if="auth.isLoggedIn" to="/messages">消息</router-link>
         <router-link v-if="auth.isAdmin" to="/admin">后台</router-link>
       </nav>
       <div class="user-area">

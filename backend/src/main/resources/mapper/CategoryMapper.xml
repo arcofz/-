@@ -13,4 +13,16 @@
         SELECT EXISTS (SELECT 1 FROM categories WHERE id = #{id})
     </select>
 
+    <insert id="insert">
+        INSERT INTO categories (name) VALUES (#{name})
+    </insert>
+
+    <update id="update">
+        UPDATE categories SET name = #{name} WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM categories WHERE id = #{id}
+    </delete>
+
 </mapper>

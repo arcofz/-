@@ -25,3 +25,35 @@ export function getAdminLocations() {
 export function getAdminStats() {
   return http.get('/admin/stats')
 }
+
+// 分类增删改
+export function createCategory(data) {
+  return http.post('/admin/categories', data)
+}
+export function updateCategory(id, data) {
+  return http.put(`/admin/categories/${id}`, data)
+}
+export function deleteCategory(id) {
+  return http.delete(`/admin/categories/${id}`)
+}
+
+// 地点增删改
+export function createLocation(data) {
+  return http.post('/admin/locations', data)
+}
+export function updateLocation(id, data) {
+  return http.put(`/admin/locations/${id}`, data)
+}
+export function deleteLocation(id) {
+  return http.delete(`/admin/locations/${id}`)
+}
+
+// 用户角色 / 学生卡认证
+export function updateAdminUser(id, data) {
+  return http.patch(`/admin/users/${id}`, data)
+}
+
+// POST /admin/cleanup 手动触发过期/已完成帖子清理
+export function triggerCleanup() {
+  return http.post('/admin/cleanup')
+}

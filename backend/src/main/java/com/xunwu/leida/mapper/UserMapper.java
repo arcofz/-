@@ -19,4 +19,9 @@ public interface UserMapper {
                         @Param("limit") int limit);
 
     long count(@Param("keyword") String keyword);
+
+    /** 管理员修改角色 / 学生卡认证状态 */
+    int updateAdmin(@Param("id") Long id,
+                    @Param("role") String role,
+                    @Param("studentVerified") boolean studentVerified);
 }

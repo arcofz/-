@@ -2,12 +2,22 @@ package com.xunwu.leida.controller;
 
 import com.xunwu.leida.common.ApiResponse;
 import com.xunwu.leida.common.PageResult;
+import com.xunwu.leida.dto.CategoryRequest;
+import com.xunwu.leida.dto.LocationRequest;
 import com.xunwu.leida.dto.StatsVO;
+import com.xunwu.leida.dto.UserAdminUpdateRequest;
 import com.xunwu.leida.dto.UserVO;
 import com.xunwu.leida.entity.Category;
 import com.xunwu.leida.entity.Location;
 import com.xunwu.leida.service.AdminService;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -49,5 +59,52 @@ public class AdminController {
     @GetMapping("/stats")
     public ApiResponse<StatsVO> stats() {
         return ApiResponse.ok(adminService.stats());
+    }
+
+    @PostMapping("/categories")
+    public ApiResponse<Void> createCategory(@Valid @RequestBody CategoryRequest req) {
+        adminService.createCategory(req);
+        return ApiResponse.ok(null);
+    }
+
+    @PutMapping("/categories/{id}")
+    public ApiResponse<Void> updateCategory(@PathVariable long id, @Valid @RequestBody CategoryRequest req) {
+        adminService.updateCategory(id, req);
+        return ApiResponse.ok(null);
+    }
+
+    @DeleteMapping("/categories/{id}")
+    public ApiResponse<Void> deleteCategory(@PathVariable long id) {
+        adminService.deleteCategory(id);
+        return ApiResponse.ok(null);
+    }
+
+    @PostMapping("/locations")
+    public ApiResponse<Void> createLocation(@Valid @RequestBody LocationRequest req) {
+        adminService.createLocation(req);
+        return ApiResponse.ok(null);
+    }
+
+    @PutMapping("/locations/{id}")
+    public ApiResponse<Void> updateLocation(@PathVariable long id, @Valid @RequestBody LocationRequest req) {
+        adminService.updateLocation(id, req);
+        return ApiResponse.ok(null);
+    }
+
+    @DeleteMapping("/locations/{id}")
+    public ApiResponse<Void> deleteLocation(@PathVariable long id) {
+        adminService.deleteLocation(id);
+        return ApiResponse.ok(null);
+    }
+
+    @PostMapping("/cleanup")
+    public ApiResponse<java.util.Map<String, Integer>> cleanup() {
+        return ApiResponse.ok(java.util.Map.of("deleted", adminService.cleanup()));
+    }
+
+    @PatchMapping("/users/{id}")
+    public ApiResponse<UserVO> updateUser(@PathVariable long id,
+                                          @Valid @RequestBody UserAdminUpdateRequest req) {
+        return ApiResponse.ok(adminService.updateUser(id, req));
     }
 }

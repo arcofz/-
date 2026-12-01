@@ -11,6 +11,7 @@ const routes = [
   { path: '/matches/:id', name: 'matches', component: () => import('../views/Matches.vue') },
   { path: '/claims', name: 'claims', component: () => import('../views/Claims.vue'), meta: { requiresAuth: true } },
   { path: '/notifications', name: 'notifications', component: () => import('../views/Notifications.vue'), meta: { requiresAuth: true } },
+  { path: '/messages', name: 'messages', component: () => import('../views/Chat.vue'), meta: { requiresAuth: true } },
   { path: '/handovers/:id', name: 'handover-detail', component: () => import('../views/HandoverDetail.vue'), meta: { requiresAuth: true } },
   { path: '/admin', name: 'admin', component: () => import('../views/Admin.vue'), meta: { requiresAuth: true, requiresAdmin: true } }
 ]

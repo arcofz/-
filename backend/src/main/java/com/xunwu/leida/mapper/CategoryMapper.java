@@ -10,4 +10,10 @@ public interface CategoryMapper {
     List<Category> findAll();
 
     boolean existsById(@Param("id") Long id);
+
+    int insert(@Param("name") String name);
+
+    int update(@Param("id") Long id, @Param("name") String name);
+
+    int delete(@Param("id") Long id);
 }

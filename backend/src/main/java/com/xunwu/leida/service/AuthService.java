@@ -33,6 +33,8 @@ public class AuthService {
         user.setName(req.getName().trim());
         user.setRole("student");
         user.setContact(req.getContact().trim());
+        user.setStudentCardNo(req.getStudentCardNo() == null ? null : req.getStudentCardNo().trim());
+        user.setStudentVerified(false);
         user.setPasswordHash(PasswordUtil.hash(req.getPassword()));
         try {
             userMapper.insert(user);

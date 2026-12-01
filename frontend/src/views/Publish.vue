@@ -12,6 +12,13 @@
             <el-radio-button value="found">拾物</el-radio-button>
           </el-radio-group>
         </el-form-item>
+        <el-form-item label="专区">
+          <el-radio-group v-model="form.zone">
+            <el-radio-button value="general">普通</el-radio-button>
+            <el-radio-button value="student_card" :disabled="!canStudentZone">学生卡专区</el-radio-button>
+          </el-radio-group>
+          <span v-if="!canStudentZone" class="muted zone-tip">需管理员完成学生卡认证后才能发布到专区</span>
+        </el-form-item>
         <el-form-item label="标题" prop="title">
           <el-input v-model="form.title" maxlength="120" show-word-limit placeholder="例如：黑色折叠伞" />
         </el-form-item>
@@ -68,12 +75,15 @@ import { Plus } from '@element-plus/icons-vue'
 import { createItem, updateItem, getItem } from '../api/items'
 import { uploadImage } from '../api/uploads'
 import { getCategories, getLocations } from '../api/options'
+import { useAuthStore } from '../stores/auth'
 import { CATEGORIES, LOCATIONS } from '../constants/options'
 
 const route = useRoute()
 const router = useRouter()
 
 const isEdit = computed(() => !!route.params.id)
+const auth = useAuthStore()
+const canStudentZone = computed(() => !!auth.user?.studentVerified || auth.isAdmin)
 
 const formRef = ref(null)
 const submitting = ref(false)
@@ -84,6 +94,7 @@ const locations = ref(LOCATIONS)
 
 const form = reactive({
   type: 'lost',
+  zone: 'general',
   title: '',
   categoryId: null,
   locationId: null,
@@ -136,6 +147,7 @@ const onSubmit = () => {
       }
       const payload = {
         type: form.type,
+        zone: form.zone,
         title: form.title.trim(),
         categoryId: form.categoryId,
         locationId: form.locationId,
@@ -162,6 +174,7 @@ const onSubmit = () => {
 
 const resetForm = () => {
   form.type = 'lost'
+  form.zone = 'general'
   form.title = ''
   form.categoryId = null
   form.locationId = null
@@ -217,6 +230,10 @@ watch(() => route.fullPath, init)
 </script>
 
 <style scoped>
+.zone-tip {
+  margin-left: 10px;
+  font-size: 12px;
+}
 .card-title {
   font-weight: 600;
   color: #182c44;

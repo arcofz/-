@@ -24,5 +24,8 @@ public record ItemUpdateRequest(
         OffsetDateTime eventTime,
 
         @Size(max = 512, message = "imageUrl 不能超过 512 字符")
-        String imageUrl) {
+        String imageUrl,
+
+        @jakarta.validation.constraints.Pattern(regexp = "general|student_card", message = "zone 只允许 general 或 student_card")
+        String zone) {
 }

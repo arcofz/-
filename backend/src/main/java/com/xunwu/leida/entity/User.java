@@ -13,6 +13,8 @@ public class User {
     private String role;
     private String contact;
     private String passwordHash;
+    private String studentCardNo;
+    private Boolean studentVerified;
     private OffsetDateTime createdAt;
 
     public Long getId() {
@@ -61,6 +63,22 @@ public class User {
 
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public String getStudentCardNo() {
+        return studentCardNo;
+    }
+
+    public void setStudentCardNo(String studentCardNo) {
+        this.studentCardNo = studentCardNo;
+    }
+
+    public Boolean getStudentVerified() {
+        return studentVerified;
+    }
+
+    public void setStudentVerified(Boolean studentVerified) {
+        this.studentVerified = studentVerified;
     }
 
     public OffsetDateTime getCreatedAt() {

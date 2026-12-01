@@ -17,4 +17,16 @@
             (SELECT COUNT(*) FROM claims WHERE status = 'pending') AS pending_claim_count
     </select>
 
+    <select id="topLostLocations" resultType="com.xunwu.leida.dto.LocationStatVO">
+        SELECT l.id AS location_id,
+               CONCAT(l.building, COALESCE(' ' || l.floor, '')) AS location_name,
+               COUNT(*) AS lost_count
+        FROM items i
+        JOIN locations l ON l.id = i.location_id
+        WHERE i.deleted_at IS NULL AND i.type = 'lost'
+        GROUP BY l.id, l.building, l.floor
+        ORDER BY lost_count DESC, l.id
+        LIMIT 10
+    </select>
+
 </mapper>

@@ -18,11 +18,17 @@ const nextId = () => ++seq
 const IMG = (seed) => `https://picsum.photos/seed/xunwu${seed}/400/300`
 
 const db = {
+  categories: CATEGORIES.map((c) => ({ ...c })),
+  locations: LOCATIONS.map((l) => ({ ...l, parentId: null })),
+  messages: [
+    { id: 1, itemId: 4, senderId: 3, receiverId: 2, content: '你好，这把黑伞是我丢的，伞柄有蓝色挂绳吗？', isRead: false, createdAt: '2026-11-21T15:10:00+08:00' },
+    { id: 2, itemId: 4, senderId: 2, receiverId: 3, content: '有的，你方便来食堂一楼服务台确认一下吗？', isRead: true, createdAt: '2026-11-21T15:15:00+08:00' }
+  ],
   users: [
-    { id: 1, studentNo: 'admin', name: '管理员', role: 'admin', contact: '13800000000', password: '123456' },
-    { id: 2, studentNo: '2021001', name: '张三', role: 'student', contact: '13811112222', password: '123456' },
-    { id: 3, studentNo: '2021002', name: '李四', role: 'student', contact: '13833334444', password: '123456' },
-    { id: 4, studentNo: '2021003', name: '王五', role: 'student', contact: '13855556666', password: '123456' }
+    { id: 1, studentNo: 'admin', name: '管理员', role: 'admin', contact: '13800000000', password: '123456', studentCardNo: null, studentVerified: false },
+    { id: 2, studentNo: '2021001', name: '张三', role: 'student', contact: '13811112222', password: '123456', studentCardNo: 'S2021001', studentVerified: true },
+    { id: 3, studentNo: '2021002', name: '李四', role: 'student', contact: '13833334444', password: '123456', studentCardNo: 'S2021002', studentVerified: false },
+    { id: 4, studentNo: '2021003', name: '王五', role: 'student', contact: '13855556666', password: '123456', studentCardNo: 'S2021003', studentVerified: false }
   ],
   items: [
     { id: 1, userId: 2, title: '黑色折叠伞', description: '周四下午在图书馆三楼自习室遗失，伞柄有蓝色挂绳。', type: 'lost', status: 'pending', categoryId: 3, locationId: 1, eventTime: '2026-11-20T14:30:00+08:00', imageUrl: IMG(1), deletedAt: null, createdAt: '2026-11-20T15:00:00+08:00', updatedAt: '2026-11-20T15:00:00+08:00' },
@@ -72,7 +78,7 @@ const currentUser = (config) => {
   return user
 }
 
-const publicUser = (u) => ({ id: u.id, studentNo: u.studentNo, name: u.name, role: u.role, contact: u.contact })
+const publicUser = (u) => ({ id: u.id, studentNo: u.studentNo, name: u.name, role: u.role, contact: u.contact, studentCardNo: u.studentCardNo || null, studentVerified: !!u.studentVerified })
 
 const maskContact = (contact) => {
   if (!contact) return ''
@@ -80,10 +86,15 @@ const maskContact = (contact) => {
   return contact.slice(0, 3) + '****' + contact.slice(-4)
 }
 
+const mockKeywords = (text) => {
+  const words = (text || '').match(/[一-龥A-Za-z0-9]{2,}/g) || []
+  return [...new Set(words)].slice(0, 4).join(',')
+}
+
 const enrichItem = (item, config) => {
   const user = byId(db.users, item.userId)
-  const cat = CATEGORIES.find((c) => c.id === Number(item.categoryId))
-  const loc = LOCATIONS.find((l) => l.id === Number(item.locationId))
+  const cat = db.categories.find((c) => c.id === Number(item.categoryId))
+  const loc = db.locations.find((l) => l.id === Number(item.locationId))
   // api.md §4：匿名 null；发布者/管理员/认领已通过申请人完整；其他登录用户脱敏
   const viewerId = config ? tokenUserId(config) : null
   const viewer = viewerId ? byId(db.users, viewerId) : null
@@ -94,10 +105,18 @@ const enrichItem = (item, config) => {
     )
     contact = viewer.id === user.id || viewer.role === 'admin' || approvedClaim ? user.contact : maskContact(user.contact)
   }
+  const foundCount = db.items.filter((i) => i.userId === item.userId && i.type === 'found' && !i.deletedAt).length
   return {
     ...item,
+    zone: item.zone || 'general',
+    aiKeywords: item.aiKeywords != null ? item.aiKeywords.split(',').filter(Boolean) : mockKeywords(item.title + ' ' + (item.description || '')).split(',').filter(Boolean),
+    aiStatus: item.aiStatus || 'fallback',
+    bumpCount: item.bumpCount || 0,
+    lastBumpedAt: item.lastBumpedAt || null,
+    expireAt: item.expireAt || new Date(new Date(item.createdAt).getTime() + 30 * 86400000).toISOString(),
     publisherName: user ? user.name : '',
     publisherContact: contact,
+    publisherBadge: foundCount >= 3 ? '拾物小能手' : null,
     categoryName: cat ? cat.name : '',
     locationName: loc ? (loc.floor ? `${loc.building} ${loc.floor}` : loc.building) : ''
   }
@@ -148,10 +167,10 @@ const notify = (userId, type, content) => {
 
 const routes = {
   'POST /auth/register': (config) => {
-    const { studentNo, name, password, contact } = JSON.parse(config.data || '{}')
+    const { studentNo, name, password, contact, studentCardNo } = JSON.parse(config.data || '{}')
     if (!studentNo || !name || !password) throw fail(400, '学号、姓名、密码不能为空')
     if (db.users.some((u) => u.studentNo === studentNo)) throw fail(409, '该学号已注册')
-    const user = { id: nextId(), studentNo, name, role: 'student', contact: contact || '', password }
+    const user = { id: nextId(), studentNo, name, role: 'student', contact: contact || '', password, studentCardNo: studentCardNo || null, studentVerified: false }
     db.users.push(user)
     return ok(publicUser(user))
   },
@@ -164,12 +183,14 @@ const routes = {
   'GET /auth/me': (config) => ok(publicUser(currentUser(config))),
 
   'GET /items': (config) => {
-    const { type, categoryId, locationId, page = 1, pageSize = 12 } = config.params || {}
+    const { type, categoryId, locationId, zone, page = 1, pageSize = 12 } = config.params || {}
     let list = db.items.filter((i) => !i.deletedAt)
     if (type) list = list.filter((i) => i.type === type)
     if (categoryId) list = list.filter((i) => i.categoryId === Number(categoryId))
     if (locationId) list = list.filter((i) => i.locationId === Number(locationId))
-    list = [...list].sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1))
+    if (zone) list = list.filter((i) => (i.zone || 'general') === zone)
+    list = [...list].sort((a, b) =>
+      String(b.lastBumpedAt || b.createdAt).localeCompare(String(a.lastBumpedAt || a.createdAt)))
     const total = list.length
     const start = (Number(page) - 1) * Number(pageSize)
     return ok({ list: list.slice(start, start + Number(pageSize)).map((i) => enrichItem(i, config)), total, page: Number(page), pageSize: Number(pageSize) })
@@ -186,6 +207,11 @@ const routes = {
       title, description: body.description || '', type,
       status: 'pending', categoryId: body.categoryId ?? null, locationId: body.locationId ?? null,
       eventTime: body.eventTime || now, imageUrl: body.imageUrl || null,
+      zone: body.zone || 'general',
+      aiKeywords: mockKeywords(title + ' ' + (body.description || '')),
+      aiStatus: 'fallback',
+      bumpCount: 0, lastBumpedAt: null,
+      expireAt: new Date(Date.now() + 30 * 86400000).toISOString(),
       deletedAt: null, createdAt: now, updatedAt: now
     }
     db.items.unshift(item)
@@ -216,6 +242,7 @@ const routes = {
     if (body.locationId != null) item.locationId = body.locationId
     if (body.eventTime) item.eventTime = body.eventTime
     if (body.imageUrl != null) item.imageUrl = body.imageUrl
+    if (body.zone) item.zone = body.zone
     item.updatedAt = new Date().toISOString()
     return ok(enrichItem(item, config))
   },
@@ -226,6 +253,19 @@ const routes = {
     if (item.userId !== user.id && user.role !== 'admin') throw fail(403, '只有发布者或管理员可以删除')
     item.deletedAt = new Date().toISOString()
     return ok(null)
+  },
+  'POST /items/:id/bump': (config, id) => {
+    const user = currentUser(config)
+    const item = byId(db.items, id)
+    if (!item || item.deletedAt) throw fail(404, '物品不存在', 404)
+    if (item.userId !== user.id && user.role !== 'admin') throw fail(403, '只有发布者或管理员可以擦亮')
+    if (item.lastBumpedAt && Date.now() - new Date(item.lastBumpedAt).getTime() < 24 * 3600 * 1000) {
+      throw fail(409, '24 小时内只能擦亮一次')
+    }
+    item.bumpCount = (item.bumpCount || 0) + 1
+    item.lastBumpedAt = new Date().toISOString()
+    item.expireAt = new Date(Date.now() + 30 * 86400000).toISOString()
+    return ok(enrichItem(item, config))
   },
 
   'GET /items/:id/matches': (config, id) => {
@@ -389,8 +429,8 @@ const routes = {
     return ok(db.users.map(publicUser))
   },
   // api.md §1：公开的分类/地点接口，返回 { list: [...] }
-  'GET /categories': () => ok({ list: CATEGORIES }),
-  'GET /locations': () => ok({ list: LOCATIONS }),
+  'GET /categories': () => ok({ list: db.categories }),
+  'GET /locations': () => ok({ list: db.locations }),
   // api.md §9：图片上传，登录后可用，multipart/form-data，字段名 file，≤2MB
   'POST /uploads/images': (config) => {
     currentUser(config)
@@ -404,13 +444,147 @@ const routes = {
   'GET /admin/categories': (config) => {
     const user = currentUser(config)
     if (user.role !== 'admin') throw fail(403, '无权限访问')
-    return ok([{ id: 1, name: '证件' }, { id: 2, name: '电子产品' }, { id: 3, name: '雨伞' }, { id: 4, name: '钥匙' }, { id: 5, name: '其他' }])
+    return ok(db.categories)
   },
   'GET /admin/locations': (config) => {
     const user = currentUser(config)
     if (user.role !== 'admin') throw fail(403, '无权限访问')
-    return ok([{ id: 1, building: '图书馆', floor: '1F' }, { id: 2, building: '图书馆', floor: '2F' }, { id: 3, building: '教学楼A', floor: '1F' }, { id: 4, building: '食堂', floor: '1F' }, { id: 5, building: '操场', floor: null }])
+    return ok(db.locations)
   },
+  'GET /stats/locations': () => {
+    const map = new Map()
+    db.items.filter((i) => !i.deletedAt && i.type === 'lost').forEach((i) => {
+      const loc = db.locations.find((l) => l.id === Number(i.locationId))
+      const name = loc ? `${loc.building}${loc.floor ? ' ' + loc.floor : ''}` : '未知地点'
+      map.set(name, (map.get(name) || 0) + 1)
+    })
+    return ok([...map.entries()].map(([locationName, lostCount]) => ({ locationName, lostCount }))
+      .sort((a, b) => b.lostCount - a.lostCount))
+  },
+
+  'GET /messages/conversations': (config) => {
+    const me = currentUser(config)
+    const map = new Map()
+    db.messages
+      .filter((m) => m.senderId === me.id || m.receiverId === me.id)
+      .sort((a, b) => (b.createdAt > a.createdAt ? 1 : -1))
+      .forEach((m) => {
+        const mine = m.senderId === me.id
+        const otherId = mine ? m.receiverId : m.senderId
+        const key = m.itemId + ':' + otherId
+        if (!map.has(key)) {
+          const other = byId(db.users, otherId)
+          const item = byId(db.items, m.itemId)
+          map.set(key, { itemId: m.itemId, itemTitle: item ? item.title : '', otherUserId: otherId,
+            otherName: other ? other.name : '', lastContent: m.content, lastAt: m.createdAt, unread: 0 })
+        }
+        if (!mine && !m.isRead) map.get(key).unread += 1
+      })
+    return ok([...map.values()])
+  },
+  'GET /messages': (config) => {
+    const me = currentUser(config)
+    const itemId = Number(config.params?.itemId)
+    const other = Number(config.params?.otherUserId)
+    db.messages.forEach((m) => {
+      if (m.itemId === itemId && m.receiverId === me.id && m.senderId === other) m.isRead = true
+    })
+    const list = db.messages.filter((m) => m.itemId === itemId &&
+      ((m.senderId === me.id && m.receiverId === other) || (m.senderId === other && m.receiverId === me.id)))
+      .map((m) => ({ ...m, itemTitle: byId(db.items, m.itemId)?.title || '',
+        senderName: byId(db.users, m.senderId)?.name || '', receiverName: byId(db.users, m.receiverId)?.name || '' }))
+    return ok(list)
+  },
+  'POST /messages': (config) => {
+    const me = currentUser(config)
+    const body = JSON.parse(config.data || '{}')
+    const item = byId(db.items, body.itemId)
+    if (!item) throw fail(404, '物品不存在', 404)
+    if (item.userId !== me.id && item.userId !== body.receiverId) throw fail(403, '只能与物品发布者聊天')
+    const msg = { id: nextId(), itemId: Number(body.itemId), senderId: me.id, receiverId: Number(body.receiverId),
+      content: body.content, isRead: false, createdAt: new Date().toISOString() }
+    db.messages.push(msg)
+    return ok(msg)
+  },
+  'POST /messages/read': (config) => {
+    const me = currentUser(config)
+    const itemId = Number(config.params?.itemId)
+    const other = Number(config.params?.otherUserId)
+    db.messages.forEach((m) => {
+      if (m.itemId === itemId && m.receiverId === me.id && m.senderId === other) m.isRead = true
+    })
+    return ok(null)
+  },
+
+  'POST /admin/categories': (config) => {
+    const user = currentUser(config)
+    if (user.role !== 'admin') throw fail(403, '无权限访问')
+    const body = JSON.parse(config.data || '{}')
+    if (db.categories.some((c) => c.name === body.name)) throw fail(409, '分类名已存在')
+    const row = { id: nextId(), name: body.name }
+    db.categories.push(row)
+    return ok(row)
+  },
+  'PUT /admin/categories/:id': (config, id) => {
+    const user = currentUser(config)
+    if (user.role !== 'admin') throw fail(403, '无权限访问')
+    const row = byId(db.categories, id)
+    if (!row) throw fail(404, '分类不存在', 404)
+    row.name = JSON.parse(config.data || '{}').name
+    return ok(row)
+  },
+  'DELETE /admin/categories/:id': (config, id) => {
+    const user = currentUser(config)
+    if (user.role !== 'admin') throw fail(403, '无权限访问')
+    const idx = db.categories.findIndex((c) => c.id === Number(id))
+    if (idx < 0) throw fail(404, '分类不存在', 404)
+    db.categories.splice(idx, 1)
+    return ok(null)
+  },
+  'POST /admin/locations': (config) => {
+    const user = currentUser(config)
+    if (user.role !== 'admin') throw fail(403, '无权限访问')
+    const body = JSON.parse(config.data || '{}')
+    const row = { id: nextId(), building: body.building, floor: body.floor || null, parentId: body.parentId || null }
+    db.locations.push(row)
+    return ok(row)
+  },
+  'PUT /admin/locations/:id': (config, id) => {
+    const user = currentUser(config)
+    if (user.role !== 'admin') throw fail(403, '无权限访问')
+    const row = byId(db.locations, id)
+    if (!row) throw fail(404, '地点不存在', 404)
+    const body = JSON.parse(config.data || '{}')
+    row.building = body.building
+    row.floor = body.floor || null
+    row.parentId = body.parentId || null
+    return ok(row)
+  },
+  'DELETE /admin/locations/:id': (config, id) => {
+    const user = currentUser(config)
+    if (user.role !== 'admin') throw fail(403, '无权限访问')
+    const idx = db.locations.findIndex((l) => l.id === Number(id))
+    if (idx < 0) throw fail(404, '地点不存在', 404)
+    db.locations.splice(idx, 1)
+    return ok(null)
+  },
+  'PATCH /admin/users/:id': (config, id) => {
+    const user = currentUser(config)
+    if (user.role !== 'admin') throw fail(403, '无权限访问')
+    const row = byId(db.users, id)
+    if (!row) throw fail(404, '用户不存在', 404)
+    const body = JSON.parse(config.data || '{}')
+    if (body.role) row.role = body.role
+    if (body.studentVerified != null) row.studentVerified = !!body.studentVerified
+    return ok(publicUser(row))
+  },
+
+  'POST /admin/cleanup': (config) => {
+    const user = currentUser(config)
+    if (user.role !== 'admin') throw fail(403, '无权限访问')
+    return ok({ deleted: 0 })
+  },
+
   'GET /admin/stats': (config) => {
     const user = currentUser(config)
     if (user.role !== 'admin') throw fail(403, '无权限访问')
