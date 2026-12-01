@@ -1,7 +1,7 @@
 <template>
   <el-container class="app">
     <el-header class="topbar" height="72px">
-      <router-link to="/" class="brand">寻物雷达</router-link>
+      <router-link to="/" class="brand"><BrandLogo size="sm" /></router-link>
       <nav class="nav">
         <router-link to="/">首页</router-link>
         <router-link to="/items">失物列表</router-link>
@@ -40,6 +40,7 @@
 import { onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Bell } from '@element-plus/icons-vue'
+import BrandLogo from './components/BrandLogo.vue'
 import { useAuthStore } from './stores/auth'
 import { useNotificationStore } from './stores/notifications'
 

@@ -1,5 +1,9 @@
 <template>
   <div class="page home-page">
+    <div class="home-masthead">
+      <BrandLogo size="lg" tagline />
+    </div>
+
     <div class="section-head">
       <div>
         <p class="eyebrow">LATEST</p>
@@ -19,6 +23,7 @@
 import { ref, onMounted } from 'vue'
 import { getItems, normalizePage } from '../api/items'
 import ItemCard from '../components/ItemCard.vue'
+import BrandLogo from '../components/BrandLogo.vue'
 
 const loading = ref(false)
 const recentItems = ref([])
@@ -37,6 +42,12 @@ onMounted(async () => {
 <style scoped>
 .home-page {
   padding-top: 34px;
+}
+
+.home-masthead {
+  padding: 10px 0 38px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 34px;
 }
 
 .section-head {

@@ -76,26 +76,7 @@ h1, h2, h3 {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-family: "Songti SC", "STSong", "SimSun", serif;
-  font-size: 20px;
-  font-weight: 700;
   color: var(--ink);
-  letter-spacing: 0.02em;
-}
-
-.brand::before {
-  content: "寻";
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
 }
 
 .nav {
