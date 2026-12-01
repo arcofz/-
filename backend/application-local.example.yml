@@ -9,7 +9,8 @@ app:
   ai:
     enabled: false
     api-key: ""
-    base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
-    model: qwen-vl-plus
+    # 硅基流动;也可换其他 OpenAI 兼容视觉模型服务
+    base-url: https://api.siliconflow.cn/v1
+    model: Qwen/Qwen3-VL-30B-A3B-Instruct
   # 上传图片是相对路径时，AI 模型需要能访问的公网地址
   public-base-url: ""

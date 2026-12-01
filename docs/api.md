@@ -250,6 +250,7 @@
 
 - `items` 增加 `ai_keywords TEXT`（逗号分隔）和 `ai_status`（`none/pending/done/fallback/failed`）。
 - 配置项：`AI_ENABLED`、`AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`；兼容 OpenAI Chat Completions 的视觉模型接口。
+- 已验证 SiliconFlow：`AI_BASE_URL=https://api.siliconflow.cn/v1`，`AI_MODEL=Qwen/Qwen3-VL-30B-A3B-Instruct`。
 - 上传接口返回的是相对 URL 时，模型无法直接访问；配置 `APP_PUBLIC_BASE_URL`（如 `https://your-host`）后会自动补成绝对地址，未配置则回退本地关键词。
 - 发布带 `imageUrl` 时异步提取类别/颜色/品牌/关键词；未配置 Key 或调用失败时回退标题/描述关键词，`ai_status=fallback`。
 - 物品列表/详情返回 `aiKeywords` 数组和 `aiStatus`；匹配文本相似度会合并 AI 关键词。
