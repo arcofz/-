@@ -45,7 +45,23 @@
         <el-button type="primary" size="large" class="submit-btn" :loading="submitting" @click="onRegister">注册</el-button>
       </el-form>
 
-      <p class="mock-tip" v-if="isMock">当前为演示数据：学生 2021001 / 2021002 / 2021003，管理员 admin，密码均为 123456</p>
+      <div class="demo-accounts">
+        <div class="demo-head">
+          <span>演示账号</span>
+          <em>点击自动填入</em>
+        </div>
+        <button
+          v-for="a in demoAccounts"
+          :key="a.no"
+          type="button"
+          class="demo-row"
+          @click="fillDemo(a)"
+        >
+          <span class="demo-role">{{ a.role }}</span>
+          <span class="demo-main"><strong>{{ a.no }}</strong><em>{{ a.name }}</em></span>
+          <span class="demo-pw">{{ a.password }}</span>
+        </button>
+      </div>
     </el-card>
   </div>
 </template>
@@ -62,6 +78,20 @@ const router = useRouter()
 const auth = useAuthStore()
 
 const isMock = import.meta.env.VITE_USE_MOCK === 'true'
+
+const demoAccounts = isMock
+  ? [
+      { role: '管理员', no: 'admin', password: '123456', name: '管理员' },
+      { role: '学生', no: '2021001', password: '123456', name: '张三' },
+      { role: '学生', no: '2021002', password: '123456', name: '李四' },
+      { role: '学生', no: '2021003', password: '123456', name: '王五' }
+    ]
+  : [
+      { role: '管理员', no: 'admin', password: 'admin123456', name: '管理员' },
+      { role: '学生', no: '2023001', password: '123456', name: '张三 · 已认证' },
+      { role: '学生', no: '2023002', password: '123456', name: '李四' },
+      { role: '学生', no: '2023003', password: '123456', name: '王五' }
+    ]
 
 const tab = ref('login')
 const submitting = ref(false)
@@ -97,6 +127,12 @@ const registerRules = {
     { required: true, message: '请输入联系方式', trigger: 'blur' },
     { max: 128, message: '联系方式不能超过 128 字', trigger: 'blur' }
   ]
+}
+
+const fillDemo = (account) => {
+  tab.value = 'login'
+  loginForm.studentNo = account.no
+  loginForm.password = account.password
 }
 
 const afterLogin = () => {
@@ -158,10 +194,81 @@ const onRegister = () => {
   width: 100%;
 }
 
-.mock-tip {
-  margin-top: 12px;
+.demo-accounts {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+}
+
+.demo-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  color: var(--ink-soft);
   font-size: 12px;
-  color: #8a94a3;
-  text-align: center;
+  font-weight: 600;
+}
+
+.demo-head em {
+  color: var(--muted);
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 400;
+}
+
+.demo-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  margin-bottom: 6px;
+  border: none;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.demo-row:hover {
+  background: var(--accent-soft);
+}
+
+.demo-role {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.demo-main {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.demo-main strong {
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.demo-main em {
+  color: var(--muted);
+  font-style: normal;
+  font-size: 10.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.demo-pw {
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 600;
 }
 </style>
