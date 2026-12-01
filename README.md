@@ -20,7 +20,7 @@
 
 - 角色：游客、学生、管理员
 - 流程：发布 → 匹配 → 通知 → 认领审核 → 交接归档
-- 8 张表：users、categories、locations、items、matches、claims、handovers、notifications
+- 8 张业务表：users、categories、locations、items、matches、claims、handovers、notifications；另有 messages 聊天表
 - 匹配权重：分类 40、地点 25、时间 20、文本 15
 - 认领通过：claims 状态 + handovers + notifications 在同一个事务里
 
@@ -32,8 +32,8 @@
 createdb xunwu_leida
 psql -d xunwu_leida -f database/schema.sql
 psql -d xunwu_leida -f database/seed.sql
-# 可选：AI 识图字段
-# psql -d xunwu_leida -f database/ai_extension.sql
+# 演示账号 + 6 条图文一致的演示物品
+psql -d xunwu_leida -f database/demo_data.sql
 ```
 
 ### 2. 后端
@@ -42,13 +42,22 @@ psql -d xunwu_leida -f database/seed.sql
 
 ```bash
 cd backend
-cp application-local.example.yml application-local.yml
-# 编辑 application-local.yml：初始管理员密码、AI Key、公网地址
+# 生成 application-local.yml（不要提交，已在 .gitignore 中）
+AI_API_KEY=<你的 Key> python scripts/setup_local.py
 # 也可用环境变量 DB_URL、DB_USER、DB_PASSWORD、JWT_SECRET
 mvn spring-boot:run
 ```
 
-首次启动且库里没有管理员时，会按 `app.admin.init-*` 创建管理员；之后可用该账号登录后台。默认示例密码是 `change-me`，务必修改。
+`demo_data.sql` 会写入以下演示账号：
+
+| 身份 | 账号 | 密码 |
+| --- | --- | --- |
+| 管理员 | `admin` | `admin123456` |
+| 学生（已认证） | `2023001` | `123456` |
+| 学生 | `2023002` | `123456` |
+| 学生 | `2023003` | `123456` |
+
+首次启动且库里没有管理员时，会按 `app.admin.init-*` 创建管理员；已有 `demo_data.sql` 的 admin 时不会重复创建。
 
 健康检查：`GET http://localhost:8080/api/health`
 
@@ -74,7 +83,7 @@ npm run dev
 ## 文档
 
 - 接口契约：`docs/api.md`
-- AI 配置：`AI_ENABLED`、`AI_API_KEY`、`AI_BASE_URL`、`AI_MODEL`，见 `backend/application-local.example.yml`
+- AI 配置：`AI_ENABLED`、`AI_API_KEY`、`AI_BASE_URL`、`AI_MODEL`，用 `backend/scripts/setup_local.py` 生成本地配置
 - 建表脚本：`database/schema.sql`
 - AI 扩展：`database/ai_extension.sql`
 
