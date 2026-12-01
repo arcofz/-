@@ -37,7 +37,7 @@
           <el-input v-model="registerForm.confirmPassword" type="password" placeholder="确认密码" size="large" show-password />
         </el-form-item>
         <el-form-item prop="contact">
-          <el-input v-model="registerForm.contact" placeholder="联系方式（选填，用于交接联系）" size="large" />
+          <el-input v-model="registerForm.contact" placeholder="联系方式（必填，用于交接联系）" size="large" />
         </el-form-item>
         <el-button type="primary" size="large" class="submit-btn" :loading="submitting" @click="onRegister">注册</el-button>
       </el-form>
@@ -89,6 +89,10 @@ const registerRules = {
       },
       trigger: 'blur'
     }
+  ],
+  contact: [
+    { required: true, message: '请输入联系方式', trigger: 'blur' },
+    { max: 128, message: '联系方式不能超过 128 字', trigger: 'blur' }
   ]
 }
 

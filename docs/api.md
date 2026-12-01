@@ -215,8 +215,18 @@
 - 权重：分类一致 +40；同一地点 +25（不同地点但同一栋楼 +15）；时间差 ≤24h +20、≤72h +15、≤7 天 +10、≤30 天 +5；文本相似度 ×15。总分封顶 100，四舍五入保留 2 位小数。
 - 文本相似度：`title + description` 合并后，中文按二元组、英文/数字按单词切分，取 Dice 系数（`2×|交集| / (|A|+|B|)`）。
 - `GET /items/{id}/matches` 返回 Top 5，`reasons` 为中文短句数组，格式示例：`"分类一致 +40"`、`"同一地点 +25"`、`"同一栋楼 +15"`、`"时间相差 3 小时 +20"`（不足 1 小时按分钟、不足 24 小时按小时、其余按天）、`"文本相似度 0.62 +9.30"`。
-- 结果 upsert 进 `matches`（唯一键 `lost_item_id + found_item_id`），已存在则刷新分数并把状态重置为 `pending`。
+- 结果 upsert 进 `matches`（唯一键 `lost_item_id + found_item_id`），已存在只刷新分数，保留已确认 / 已拒绝状态。
 - 候选排除自身、已软删、`cancelled` / `completed` 的物品，只取相反 `type`。
+
+### 物品与匹配响应字段
+
+- 物品列表 / 详情统一用 `userId` 表示发布者 id（前端 `isOwner`、`canOperate` 依赖该字段），同时返回 `publisherName`、`publisherContact`；匿名时 `publisherContact=null`，登录但无完整权限时为脱敏值。
+- `GET /items/{id}/matches` 每条结果至少包含：
+  - `id`：match id，确认 / 拒绝用它；
+  - `lostItemId`、`foundItemId`：匹配双方；
+  - `otherId`、`otherTitle`、`otherDescription`、`otherType`：候选物品；
+  - `score`、`reasons`、`status`。
+- 无效或过期 token 访问公开接口时按匿名处理，不返回 401；受保护接口由 `UserContext.require()` 返回 401。
 
 ### 图片本地存储与 URL 规则
 
