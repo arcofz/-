@@ -58,6 +58,12 @@
         WHERE i.id = #{id} AND i.deleted_at IS NULL
     </select>
 
+    <select id="findByIdForUpdate" resultType="com.xunwu.leida.entity.Item">
+        <include refid="itemColumns"/>
+        WHERE i.id = #{id} AND i.deleted_at IS NULL
+        FOR UPDATE OF i
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO items (user_id, title, description, type, status,
                            category_id, location_id, event_time, image_url, zone, ai_status)

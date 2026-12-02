@@ -49,16 +49,24 @@ public class ClaimService {
     @Transactional
     public ClaimVO create(ClaimCreateRequest req) {
         CurrentUser user = UserContext.require();
-        Item item = itemMapper.findById(req.itemId());
+        Item item = itemMapper.findByIdForUpdate(req.itemId());
         if (item == null) {
             throw new BizException(404, "物品不存在");
         }
+
         if (!"found".equals(item.getType())) {
             throw new BizException(400, "只能认领拾物(found)信息");
         }
+
+// 校验物品状态，防止重复认领已关闭的物品
+        if (!Set.of("pending", "matched").contains(item.getStatus())) {
+            throw new BizException(409, "该物品当前状态不允许认领");
+        }
+
         if (item.getPublisherId().equals(user.id())) {
             throw new BizException(400, "不能认领自己发布的物品");
         }
+
         Claim claim = new Claim();
         claim.setItemId(item.getId());
         claim.setClaimantId(user.id());
@@ -104,11 +112,22 @@ public class ClaimService {
         if (hasTime != hasPlace) {
             throw new BizException(400, "handTime 与 place 必须同时提供");
         }
+
         Claim claim = requireClaim(id);
-        Item item = requireItem(claim.getItemId());
+        Item item = itemMapper.findByIdForUpdate(claim.getItemId());
+
+        if (item == null) {
+            throw new BizException(404, "物品不存在");
+        }
+
         requireOwnerOrAdmin(item, user);
         requirePending(claim);
-        // WHERE 带 pending,并发重复审核时影响行数为 0
+
+// 防止已经认领或关闭的物品再次审核通过
+        if (!Set.of("pending", "matched").contains(item.getStatus())) {
+            throw new BizException(409, "该物品当前状态不允许审核通过");
+        }
+
         if (claimMapper.review(id, "approved", null) == 0) {
             throw new BizException(409, "该认领已处理");
         }

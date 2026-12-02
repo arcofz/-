@@ -117,6 +117,10 @@ CREATE INDEX IF NOT EXISTS idx_items_bump ON items (last_bumped_at DESC NULLS LA
 CREATE INDEX IF NOT EXISTS idx_matches_lost ON matches (lost_item_id);
 CREATE INDEX IF NOT EXISTS idx_matches_found ON matches (found_item_id);
 CREATE INDEX IF NOT EXISTS idx_claims_item ON claims (item_id);
+-- 保证同一个物品最多只有一条审核通过的认领记录
+CREATE UNIQUE INDEX IF NOT EXISTS uq_claims_approved_item
+    ON claims (item_id)
+    WHERE status = 'approved';
 CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON notifications (user_id, is_read);
 CREATE INDEX IF NOT EXISTS idx_messages_item ON messages (item_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_messages_receiver_unread ON messages (receiver_id, is_read);

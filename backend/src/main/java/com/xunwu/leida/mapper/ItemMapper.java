@@ -22,7 +22,10 @@ public interface ItemMapper {
                @Param("locationId") Long locationId,
                @Param("zone") String zone);
 
+
     Item findById(@Param("id") Long id);
+
+    Item findByIdForUpdate(@Param("id") Long id);
 
     int insert(Item item);
 

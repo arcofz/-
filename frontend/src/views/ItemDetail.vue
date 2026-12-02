@@ -154,7 +154,7 @@ const bumping = ref(false)
 const isOwner = computed(() => auth.user && item.value && Number(item.value.userId) === Number(auth.user.id))
 const canClaim = computed(() =>
   !isOwner.value && auth.isLoggedIn && item.value?.type === 'found' &&
-  ['pending', 'matched', 'claimed'].includes(item.value.status)
+  ['pending', 'matched'].includes(item.value.status)
 )
 const typeLabel = computed(() => (item.value?.type === 'lost' ? '寻物' : '招领'))
 const statusLabel = computed(() => ({
