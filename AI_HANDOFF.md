@@ -2,7 +2,8 @@
 
 > 更新时间：2026-12-03  
 > 仓库：`https://github.com/arcofz/-`（public）  
-> 当前 `main`：`18accf3 merge: claim integrity improvements (PR #4)`  
+> 基线：`18accf3`（含 PR #4 认领完整性合并）  
+> 交接文档提交：`6728397 docs: add AI handoff guide`  
 > 适用对象：接手继续开发、联调、答辩材料或部署的 AI / 开发者
 
 ## 0. 给下一个 AI 的启动提示
