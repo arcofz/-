@@ -7,6 +7,8 @@ app:
     init-name: 管理员
     init-contact: 13800000000
   image-match:
-    encoder-url: http://127.0.0.1:8091
+    base-url: https://api.siliconflow.cn/v1
+    model: Qwen/Qwen3-VL-30B-A3B-Instruct
+    api-key: ${AI_API_KEY:}
     # 只从配置的 HTTPS 主机读取外链图片。站内上传直接读取本地文件。
     external-hosts: images.unsplash.com

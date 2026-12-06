@@ -24,6 +24,6 @@ public record MatchVO(Long id, Long lostItemId, Long foundItemId,
                 candidate.getCategoryId(), candidate.getCategoryName(),
                 candidate.getLocationId(), candidate.getLocationName(),
                 candidate.getEventTime(), candidate.getImageUrl(),
-                score, similarity, List.of("图片余弦相似度"), match == null ? null : match.getStatus());
+                score, similarity, List.of("视觉模型图像匹配"), match == null ? null : match.getStatus());
     }
 }

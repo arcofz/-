@@ -20,7 +20,7 @@ public class Item {
     private String building;
     private OffsetDateTime eventTime;
     private String imageUrl;
-    private byte[] imageEmbedding;
+    private Double imageSimilarity;
     private String zone;
     private String aiKeywords;
     private String aiStatus;
@@ -120,12 +120,12 @@ public class Item {
         this.eventTime = eventTime;
     }
 
-    public byte[] getImageEmbedding() {
-        return imageEmbedding;
+    public Double getImageSimilarity() {
+        return imageSimilarity;
     }
 
-    public void setImageEmbedding(byte[] imageEmbedding) {
-        this.imageEmbedding = imageEmbedding;
+    public void setImageSimilarity(Double imageSimilarity) {
+        this.imageSimilarity = imageSimilarity;
     }
 
     public String getImageUrl() {

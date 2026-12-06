@@ -6,7 +6,7 @@
 > 交接文档提交：`6728397 docs: add AI handoff guide`  
 > 适用对象：接手继续开发、联调、答辩材料或部署的 AI / 开发者
 
-> 下文记录 `18accf3` 基线。图像匹配已更新为本地 MobileNetV3-Small 与余弦相似度，相关启动方式和契约见 [README.md](README.md) 与 [docs/api.md](docs/api.md#图像匹配)。
+> 下文记录 `18accf3` 基线。图像匹配已更新为SiliconFlow Qwen3-VL 直接比图评分，相关启动方式和契约见 [README.md](README.md) 与 [docs/api.md](docs/api.md#图像匹配)。
 
 ## 0. 给下一个 AI 的启动提示
 

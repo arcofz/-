@@ -30,7 +30,9 @@ app:
     dir: ${UPLOAD_DIR:uploads}
     public-base-url: ${UPLOAD_PUBLIC_BASE_URL:}
   image-match:
-    encoder-url: ${IMAGE_MATCH_ENCODER_URL:http://127.0.0.1:8091}
+    base-url: ${AI_BASE_URL:https://api.siliconflow.cn/v1}
+    model: ${AI_MODEL:Qwen/Qwen3-VL-30B-A3B-Instruct}
+    api-key: ${AI_API_KEY:}
     external-hosts: ${IMAGE_MATCH_EXTERNAL_HOSTS:images.unsplash.com}
     worker-delay-ms: ${IMAGE_MATCH_WORKER_DELAY_MS:5000}
   cleanup:

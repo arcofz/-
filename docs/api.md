@@ -213,12 +213,12 @@
 
 ### 图像匹配
 
-本地推理服务使用 TorchVision MobileNetV3-Small 的 `IMAGENET1K_V1` 权重和对应预处理，提取全局平均池化层 `avgpool` 的 576 维输出，经 L2 归一化后计算余弦相似度。
+后端调用 SiliconFlow 的 `/chat/completions`，由 `Qwen/Qwen3-VL-30B-A3B-Instruct` 直接比较查询照片和候选照片，返回 0 到 1 的视觉匹配分。仅将用于比对的图片和任务指令发送给模型。
 
-- 两种查询都只保留相反类型、状态为 `pending` 或 `matched`、未过期、未软删除且已提取图像特征的物品。按相似度降序排列，同分按物品 ID 升序。
+- 两种查询都只保留相反类型、状态为 `pending` 或 `matched`、未过期、未软删除且有可读取照片的物品。按相似度降序排列，同分按物品 ID 升序。
 - 自动推荐使用来源物品的图片和分类，排除来源发布者的物品。只有 `similarity > 0.15` 才会返回，最多 5 条。后台在发布或修改图片、分类后处理，入选且 `similarity >= 0.60` 的待确认配对向双方各发送一条站内通知，每对只发送一次。拒绝过的配对会从推荐排除。
 - 手动查询 `POST /matches/image-search` 使用 `multipart/form-data`。字段为 `file`（图片，≤2 MB）、`type`（用户手中线索的类型，`lost` 或 `found`）、可选 `categoryId`。排除当前用户发布的物品，不写入配对或通知。只返回 `similarity > 0.15` 的结果，最多 6 条。
-- 两种响应均包含候选详情字段、余弦相似度 `similarity` 和百分制 `score`。阈值和排序使用未四舍五入的相似度。手动查询没有配对 ID 或确认状态。图片无效时手动接口返回 400，推理服务不可用时返回 503。
+- 两种响应均包含候选详情字段、视觉模型分数 `similarity` 和百分制 `score`。阈值和排序使用未四舍五入的相似度。手动查询没有配对 ID 或确认状态。照片无效时手动接口返回 400，模型不可用时返回 503。
 
 ### 物品与匹配响应字段
 
@@ -248,10 +248,11 @@
 - `GET /items` 增加 `zone` 筛选参数。
 - 管理员用 `PATCH /admin/users/{id}` 修改 `role` 和 `studentVerified`。
 
-### 图像特征状态
+### 图像匹配状态
 
-- 图片向量保存在 `items.image_match_embedding`，仅由后端使用。详情和列表沿用 `aiStatus` 字段，图像特征流程使用 `none/pending/done/failed`。旧库的 `aiKeywords` 字段保留给已有客户端兼容。
-- 存量图片由后台分批提取特征。上传到本站的图片直接从本地上传目录读取，历史外链只从 `IMAGE_MATCH_EXTERNAL_HOSTS` 中配置的 HTTPS 主机读取。
+- 详情和列表沿用 `aiStatus`，取值为 `none/pending/done/failed`。自动配对分数按模型和两张照片地址缓存，照片换新后重新评分。手动查询不保存查询照片或评分。
+- 后台分批处理存量照片和更新的物品。站内照片从本地上传目录读取，外链仅从 `IMAGE_MATCH_EXTERNAL_HOSTS` 中配置的 HTTPS 主机读取。
+- 服务默认配置为 `https://api.siliconflow.cn/v1`、`Qwen/Qwen3-VL-30B-A3B-Instruct`，通过后端环境变量 `AI_API_KEY` 提供密钥。
 
 ### 擦亮与定时清理
 
@@ -290,4 +291,4 @@
 
 存量库执行 `database/migrations/20261201_full_features.sql`；新库直接跑 `database/schema.sql`。
 
-启用图像匹配前，存量库还需执行 `database/migrations/20261206_image_matching.sql`。
+启用图像匹配前，存量库执行 `database/migrations/20261206_qwen_image_matching.sql`，它兼容此前使用本地图像匹配的库。

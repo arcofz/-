@@ -20,5 +20,5 @@ export function searchByImage(file, type, categoryId) {
   form.append('file', file)
   form.append('type', type)
   if (categoryId != null) form.append('categoryId', categoryId)
-  return http.post('/matches/image-search', form)
+  return http.post('/matches/image-search', form, { timeout: 120000 })
 }

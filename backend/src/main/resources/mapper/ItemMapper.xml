@@ -15,7 +15,7 @@
                CASE
                    WHEN NULLIF(BTRIM(i.image_url), '') IS NULL
                         OR i.status NOT IN ('pending', 'matched') OR i.expire_at &lt;= now() THEN 'none'
-                   WHEN i.image_match_embedding IS NOT NULL THEN 'done'
+                   WHEN i.image_match_due_at IS NULL AND i.image_match_model IS NOT NULL THEN 'done'
                    WHEN i.ai_status = 'failed' THEN 'failed'
                    ELSE 'pending'
                END AS ai_status,
@@ -93,7 +93,7 @@
             category_id = #{categoryId},
             location_id = #{locationId},
             event_time = #{eventTime},
-            image_match_embedding = CASE WHEN image_url IS DISTINCT FROM #{imageUrl} THEN NULL ELSE image_match_embedding END,
+            image_match_model = CASE WHEN image_url IS DISTINCT FROM #{imageUrl} THEN NULL ELSE image_match_model END,
             image_match_due_at = CASE
                 WHEN #{imageUrl,jdbcType=VARCHAR} IS NULL THEN NULL
                 WHEN image_url IS DISTINCT FROM #{imageUrl} OR category_id IS DISTINCT FROM #{categoryId} THEN now()
@@ -102,7 +102,7 @@
             ai_keywords = CASE WHEN image_url IS DISTINCT FROM #{imageUrl} THEN NULL ELSE ai_keywords END,
             ai_status = CASE
                 WHEN #{imageUrl,jdbcType=VARCHAR} IS NULL THEN 'none'
-                WHEN image_url IS DISTINCT FROM #{imageUrl} THEN 'pending'
+                WHEN image_url IS DISTINCT FROM #{imageUrl} OR category_id IS DISTINCT FROM #{categoryId} THEN 'pending'
                 ELSE ai_status
             END,
             image_url = #{imageUrl},
@@ -125,43 +125,62 @@
 
     <sql id="openImageFilter">
         i.deleted_at IS NULL AND i.status IN ('pending', 'matched') AND i.expire_at > now()
-        AND NULLIF(BTRIM(i.image_url), '') IS NOT NULL
+        AND i.image_url IS NOT NULL AND BTRIM(i.image_url) != ''
+    </sql>
+
+    <sql id="imageMatchDue">
+        (i.image_match_due_at &lt;= now()
+            OR (i.image_match_due_at IS NULL AND i.image_match_model IS DISTINCT FROM #{engine}))
     </sql>
 
     <select id="findImageMatchSource" resultType="com.xunwu.leida.entity.Item">
-        SELECT id, title, type, category_id, user_id AS publisher_id, image_match_embedding AS image_embedding
+        SELECT id, title, type, category_id, user_id AS publisher_id, image_url
         FROM items i
         WHERE i.id = #{id} AND <include refid="openImageFilter"/>
     </select>
 
     <select id="findImageMatchWork" resultType="com.xunwu.leida.entity.Item">
-        SELECT id, title, type, category_id, user_id AS publisher_id, image_url, image_match_embedding AS image_embedding
+        SELECT id, title, type, category_id, user_id AS publisher_id, image_url
         FROM items i
-        WHERE <include refid="openImageFilter"/>
-          AND i.image_match_due_at &lt;= now()
-        ORDER BY i.image_match_due_at, i.id
+        WHERE <include refid="openImageFilter"/> AND <include refid="imageMatchDue"/>
+        ORDER BY i.image_match_due_at NULLS FIRST, i.id
         LIMIT 8
     </select>
 
     <select id="findImageMatchCandidates" resultType="com.xunwu.leida.entity.Item">
-        SELECT <include refid="itemColumns"/>, i.image_match_embedding AS image_embedding
+        SELECT <include refid="itemColumns"/>
+        <if test="source != null">
+            , scored.similarity AS image_similarity
+        </if>
         <include refid="itemFrom"/>
+        <if test="source != null">
+            LEFT JOIN image_match_scores scored ON scored.engine = #{engine}
+            <choose>
+                <when test="oppositeType == 'found'">
+                    AND scored.lost_item_id = #{source.id} AND scored.found_item_id = i.id
+                    AND scored.lost_image_url = #{source.imageUrl} AND scored.found_image_url = i.image_url
+                </when>
+                <otherwise>
+                    AND scored.found_item_id = #{source.id} AND scored.lost_item_id = i.id
+                    AND scored.found_image_url = #{source.imageUrl} AND scored.lost_image_url = i.image_url
+                </otherwise>
+            </choose>
+        </if>
         WHERE <include refid="openImageFilter"/>
           AND i.type = #{oppositeType}
           AND i.user_id != #{publisherId}
-          AND i.image_match_embedding IS NOT NULL
         <choose>
-            <when test="sourceId != null">
+            <when test="source != null">
                 AND i.category_id IS NOT DISTINCT FROM #{categoryId,jdbcType=BIGINT}
                 AND NOT EXISTS (
                     SELECT 1 FROM matches m
                     WHERE m.status = 'rejected'
                     <choose>
                         <when test="oppositeType == 'found'">
-                            AND m.lost_item_id = #{sourceId} AND m.found_item_id = i.id
+                            AND m.lost_item_id = #{source.id} AND m.found_item_id = i.id
                         </when>
                         <otherwise>
-                            AND m.found_item_id = #{sourceId} AND m.lost_item_id = i.id
+                            AND m.found_item_id = #{source.id} AND m.lost_item_id = i.id
                         </otherwise>
                     </choose>
                 )
@@ -170,31 +189,32 @@
                 AND i.category_id = #{categoryId}
             </when>
         </choose>
+        ORDER BY i.id
     </select>
 
     <sql id="imageMatchWorkVersion">
-        <include refid="openImageFilter"/>
-        AND i.id = #{source.id} AND i.image_match_due_at &lt;= now()
-        AND i.image_url = #{source.imageUrl}
+        <include refid="openImageFilter"/> AND <include refid="imageMatchDue"/>
+        AND i.id = #{source.id} AND i.image_url = #{source.imageUrl}
         AND i.category_id IS NOT DISTINCT FROM #{source.categoryId,jdbcType=BIGINT}
     </sql>
 
-    <update id="storeImageEmbedding">
-        UPDATE items i
-        SET image_match_embedding = #{embedding,jdbcType=BINARY}, ai_status = 'done'
-        WHERE <include refid="imageMatchWorkVersion"/> AND i.image_match_embedding IS NULL
-    </update>
-
     <update id="finishImageMatch">
         UPDATE items i
-        SET image_match_due_at = NULL
-        WHERE <include refid="imageMatchWorkVersion"/> AND i.image_match_embedding IS NOT NULL
+        SET ai_status = 'done', image_match_due_at = NULL, image_match_model = #{engine}
+        WHERE <include refid="imageMatchWorkVersion"/>
     </update>
 
     <update id="deferImageMatch">
         UPDATE items i
-        SET ai_status = 'failed', image_match_due_at = now() + INTERVAL '15 minutes'
-        WHERE <include refid="imageMatchWorkVersion"/> AND i.image_match_embedding IS NULL
+        <choose>
+            <when test="invalidImage">
+                SET ai_status = 'failed', image_match_due_at = now() + INTERVAL '15 minutes'
+            </when>
+            <otherwise>
+                SET ai_status = 'pending', image_match_due_at = now() + INTERVAL '1 minute'
+            </otherwise>
+        </choose>
+        WHERE <include refid="imageMatchWorkVersion"/>
     </update>
 
     <update id="updateStatus">

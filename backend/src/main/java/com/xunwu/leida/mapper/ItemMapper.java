@@ -41,18 +41,18 @@ public interface ItemMapper {
 
     Item findImageMatchSource(@Param("id") long id);
 
-    List<Item> findImageMatchWork();
+    List<Item> findImageMatchWork(@Param("engine") String engine);
 
     List<Item> findImageMatchCandidates(@Param("oppositeType") String oppositeType,
                                         @Param("publisherId") Long publisherId,
                                         @Param("categoryId") Long categoryId,
-                                        @Param("sourceId") Long sourceId);
+                                        @Param("source") Item source,
+                                        @Param("engine") String engine);
 
-    int storeImageEmbedding(@Param("source") Item source, @Param("embedding") byte[] embedding);
+    int finishImageMatch(@Param("source") Item source, @Param("engine") String engine);
 
-    int finishImageMatch(@Param("source") Item source);
-
-    int deferImageMatch(@Param("source") Item source);
+    int deferImageMatch(@Param("source") Item source, @Param("engine") String engine,
+                        @Param("invalidImage") boolean invalidImage);
 
     /** 仅更新状态(匹配确认/认领审核/交接完成时调用) */
     int updateStatus(@Param("id") Long id, @Param("status") String status);

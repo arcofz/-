@@ -75,8 +75,8 @@ const backToList = () => router.push('/items')
 
 const emptyText = computed(() => {
   if (!item.value?.imageUrl) return '该物品暂无照片'
-  if (item.value.aiStatus === 'pending') return '正在提取图像特征，稍后刷新可查看推荐'
-  if (item.value.aiStatus === 'failed') return '暂未提取到图像特征，发布者可尝试更换照片'
+  if (item.value.aiStatus === 'pending') return '视觉模型正在比较照片，稍后刷新可查看推荐'
+  if (item.value.aiStatus === 'failed') return '照片暂时无法处理，发布者可尝试更换照片'
   return '暂无相似的物品线索'
 })
 

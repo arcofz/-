@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS items (
     ai_keywords TEXT,
     ai_status   VARCHAR(16) NOT NULL DEFAULT 'none'
                 CHECK (ai_status IN ('none', 'pending', 'done', 'fallback', 'failed')),
-    image_match_embedding BYTEA,
+    image_match_model TEXT,
     image_match_due_at TIMESTAMPTZ DEFAULT now(),
     bump_count      INTEGER NOT NULL DEFAULT 0,
     last_bumped_at  TIMESTAMPTZ,
@@ -110,6 +110,18 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT ck_message_not_self CHECK (sender_id <> receiver_id)
 );
+
+CREATE TABLE IF NOT EXISTS image_match_scores (
+    lost_item_id BIGINT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    found_item_id BIGINT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    engine TEXT NOT NULL,
+    lost_image_url VARCHAR(512) NOT NULL,
+    found_image_url VARCHAR(512) NOT NULL,
+    similarity DOUBLE PRECISION NOT NULL CHECK (similarity BETWEEN 0 AND 1),
+    PRIMARY KEY (lost_item_id, found_item_id, engine)
+);
+
+CREATE INDEX IF NOT EXISTS idx_image_match_scores_found ON image_match_scores (found_item_id);
 
 CREATE INDEX IF NOT EXISTS idx_items_status_type ON items (status, type) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_items_category ON items (category_id);

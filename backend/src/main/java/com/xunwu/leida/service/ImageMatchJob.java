@@ -10,38 +10,35 @@ import org.springframework.stereotype.Component;
 public class ImageMatchJob {
 
     private final ItemMapper itemMapper;
-    private final UploadService uploadService;
-    private final ImageEncoder encoder;
+    private final VisualMatchClient visualMatcher;
     private final MatchService matchService;
 
-    public ImageMatchJob(ItemMapper itemMapper, UploadService uploadService,
-                         ImageEncoder encoder, MatchService matchService) {
+    public ImageMatchJob(ItemMapper itemMapper, VisualMatchClient visualMatcher, MatchService matchService) {
         this.itemMapper = itemMapper;
-        this.uploadService = uploadService;
-        this.encoder = encoder;
+        this.visualMatcher = visualMatcher;
         this.matchService = matchService;
     }
 
     @Scheduled(fixedDelayString = "${app.image-match.worker-delay-ms:5000}")
-    public void indexImages() {
-        for (Item item : itemMapper.findImageMatchWork()) {
-            byte[] embedding = item.getImageEmbedding();
-            if (embedding == null) {
-                try {
-                    embedding = encoder.encode(uploadService.readStoredImage(item.getImageUrl()));
-                } catch (BizException e) {
-                    if (e.getCode() == 503) {
-                        return;
-                    }
-                    itemMapper.deferImageMatch(item);
-                    continue;
+    public void scoreImages() {
+        if (!visualMatcher.isConfigured()) {
+            return;
+        }
+        String engine = visualMatcher.engine();
+        for (Item item : itemMapper.findImageMatchWork(engine)) {
+            try {
+                matchService.scoreNewPairs(item);
+            } catch (BizException e) {
+                if (e.getCode() != 400 && e.getCode() != 503) {
+                    throw e;
                 }
-                if (itemMapper.storeImageEmbedding(item, embedding) == 0) {
-                    continue;
+                itemMapper.deferImageMatch(item, engine, e.getCode() == 400);
+                if (e.getCode() == 503) {
+                    return;
                 }
+                continue;
             }
-            // 先提交特征，另一条线索并发建索引时也能查到这条。
-            matchService.recommend(item, embedding);
+            matchService.recommend(item);
         }
     }
 }

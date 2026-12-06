@@ -1,5 +1,6 @@
 package com.xunwu.leida.mapper;
 
+import com.xunwu.leida.entity.Item;
 import com.xunwu.leida.entity.Match;
 import org.apache.ibatis.annotations.Param;
 
@@ -11,6 +12,9 @@ public interface MatchMapper {
     Match upsert(@Param("lostItemId") Long lostItemId,
                  @Param("foundItemId") Long foundItemId,
                  @Param("score") BigDecimal score);
+
+    int saveImageScore(@Param("lost") Item lost, @Param("found") Item found,
+                       @Param("engine") String engine, @Param("similarity") double similarity);
 
     int markImageNotified(@Param("id") Long id);
 

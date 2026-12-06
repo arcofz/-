@@ -10,18 +10,20 @@ import com.xunwu.leida.mapper.MatchMapper;
 import com.xunwu.leida.mapper.NotificationMapper;
 import com.xunwu.leida.security.CurrentUser;
 import com.xunwu.leida.security.UserContext;
-import com.xunwu.leida.util.ImageEmbedding;
+import com.xunwu.leida.util.MatchPhoto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 @Service
 public class MatchService {
@@ -36,15 +38,15 @@ public class MatchService {
     private final MatchMapper matchMapper;
     private final NotificationMapper notificationMapper;
     private final UploadService uploadService;
-    private final ImageEncoder imageEncoder;
+    private final VisualMatchClient visualMatcher;
 
     public MatchService(ItemMapper itemMapper, MatchMapper matchMapper, NotificationMapper notificationMapper,
-                        UploadService uploadService, ImageEncoder imageEncoder) {
+                        UploadService uploadService, VisualMatchClient visualMatcher) {
         this.itemMapper = itemMapper;
         this.matchMapper = matchMapper;
         this.notificationMapper = notificationMapper;
         this.uploadService = uploadService;
-        this.imageEncoder = imageEncoder;
+        this.visualMatcher = visualMatcher;
     }
 
     @Transactional
@@ -56,11 +58,7 @@ public class MatchService {
             }
             return List.of();
         }
-        if (item.getImageEmbedding() == null) {
-            return List.of();
-        }
-        List<ScoredCandidate> ranked = rank(item.getImageEmbedding(), item.getType(),
-                item.getPublisherId(), item.getCategoryId(), item.getId(), AUTOMATIC_LIMIT);
+        List<ScoredCandidate> ranked = cachedRanking(item);
         Map<Long, Match> saved = new HashMap<>();
         ranked.stream().sorted(Comparator.comparing(result -> result.item().getId()))
                 .forEach(result -> saved.put(result.item().getId(), saveMatch(item, result)));
@@ -78,19 +76,41 @@ public class MatchService {
             throw new BizException(400, "type 只允许 lost 或 found");
         }
 
-        byte[] embedding = imageEncoder.encode(uploadService.readQueryImage(file));
-        return rank(embedding, type, userId, categoryId, null, MANUAL_LIMIT).stream()
+        if (!visualMatcher.isConfigured()) {
+            throw new BizException(503, "图像匹配服务尚未配置");
+        }
+        String reference = MatchPhoto.prepare(uploadService.readQueryImage(file));
+        List<Item> candidates = itemMapper.findImageMatchCandidates(oppositeType(type), userId, categoryId, null, null);
+        List<ScoredCandidate> scored = new ArrayList<>();
+        compare(reference, candidates, scored::add);
+        return rank(scored, MANUAL_LIMIT).stream()
                 .map(result -> MatchVO.of(null, result.item(), result.score(), result.similarity()))
                 .toList();
     }
 
-    @Transactional
-    public void recommend(Item source, byte[] embedding) {
-        if (itemMapper.finishImageMatch(source) == 0) {
+    public void scoreNewPairs(Item source) {
+        List<Item> pending = candidatesFor(source).stream()
+                .filter(candidate -> candidate.getImageSimilarity() == null)
+                .toList();
+        if (pending.isEmpty()) {
             return;
         }
-        rank(embedding, source.getType(), source.getPublisherId(), source.getCategoryId(),
-                source.getId(), AUTOMATIC_LIMIT).stream()
+        String reference = MatchPhoto.prepare(uploadService.readStoredImage(source.getImageUrl()));
+        boolean lostSource = "lost".equals(source.getType());
+        compare(reference, pending, result -> {
+            Item candidate = result.item();
+            Item lost = lostSource ? source : candidate;
+            Item found = lostSource ? candidate : source;
+            matchMapper.saveImageScore(lost, found, visualMatcher.engine(), result.similarity());
+        });
+    }
+
+    @Transactional
+    public void recommend(Item source) {
+        if (itemMapper.finishImageMatch(source, visualMatcher.engine()) == 0) {
+            return;
+        }
+        cachedRanking(source).stream()
                 .sorted(Comparator.comparing(result -> result.item().getId()))
                 .forEach(result -> {
                     Match match = saveMatch(source, result);
@@ -107,18 +127,61 @@ public class MatchService {
                 + candidate.getTitle() + "」，可在物品详情中核对照片。";
     }
 
-    private List<ScoredCandidate> rank(byte[] embedding, String type, Long publisherId,
-                                       Long categoryId, Long sourceId, int limit) {
-        String oppositeType = "lost".equals(type) ? "found" : "lost";
-        float[] source = ImageEmbedding.decode(embedding);
-        return itemMapper.findImageMatchCandidates(oppositeType, publisherId, categoryId, sourceId).stream()
-                .map(candidate -> new ScoredCandidate(candidate,
-                        ImageEmbedding.cosine(source, ImageEmbedding.decode(candidate.getImageEmbedding()))))
+    private List<Item> candidatesFor(Item source) {
+        return itemMapper.findImageMatchCandidates(oppositeType(source.getType()), source.getPublisherId(),
+                source.getCategoryId(), source, visualMatcher.engine());
+    }
+
+    private String oppositeType(String type) {
+        return "lost".equals(type) ? "found" : "lost";
+    }
+
+    private List<ScoredCandidate> cachedRanking(Item source) {
+        List<ScoredCandidate> scored = candidatesFor(source).stream()
+                .filter(candidate -> candidate.getImageSimilarity() != null)
+                .map(candidate -> new ScoredCandidate(candidate, candidate.getImageSimilarity()))
+                .toList();
+        return rank(scored, AUTOMATIC_LIMIT);
+    }
+
+    private List<ScoredCandidate> rank(List<ScoredCandidate> scored, int limit) {
+        return scored.stream()
                 .filter(result -> result.similarity() > MIN_SIMILARITY)
                 .sorted(Comparator.comparingDouble(ScoredCandidate::similarity).reversed()
                         .thenComparing(result -> result.item().getId()))
                 .limit(limit)
                 .toList();
+    }
+
+    private void compare(String reference, List<Item> candidates, Consumer<ScoredCandidate> accept) {
+        List<Item> batch = new ArrayList<>();
+        List<String> photos = new ArrayList<>();
+        for (Item item : candidates) {
+            try {
+                photos.add(MatchPhoto.prepare(uploadService.readStoredImage(item.getImageUrl())));
+            } catch (BizException e) {
+                if (e.getCode() != 400) {
+                    throw e;
+                }
+                continue;
+            }
+            batch.add(item);
+            if (batch.size() == VisualMatchClient.BATCH_SIZE) {
+                scoreBatch(reference, batch, photos, accept);
+                batch.clear();
+                photos.clear();
+            }
+        }
+        if (!batch.isEmpty()) {
+            scoreBatch(reference, batch, photos, accept);
+        }
+    }
+
+    private void scoreBatch(String reference, List<Item> batch, List<String> photos, Consumer<ScoredCandidate> accept) {
+        List<Double> scores = visualMatcher.compare(reference, photos);
+        for (int i = 0; i < batch.size(); i++) {
+            accept.accept(new ScoredCandidate(batch.get(i), scores.get(i)));
+        }
     }
 
     private Match saveMatch(Item source, ScoredCandidate result) {

@@ -56,8 +56,8 @@
             </div>
           </div>
 
-          <p v-if="item.aiStatus === 'pending'" class="image-status">正在提取图像特征，推荐稍后更新。</p>
-          <p v-else-if="item.aiStatus === 'failed'" class="image-status">暂未提取到图像特征。发布者可尝试换一张照片。</p>
+          <p v-if="item.aiStatus === 'pending'" class="image-status">视觉模型正在比较照片，推荐稍后更新。</p>
+          <p v-else-if="item.aiStatus === 'failed'" class="image-status">照片暂时无法处理。发布者可尝试换一张照片。</p>
 
           <div class="action-card">
             <div class="stat-row">

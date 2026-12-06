@@ -27,7 +27,7 @@
               id="query-photo" type="file" accept=".jpg,.jpeg,.png,.gif,.webp"
               aria-describedby="photo-help" :disabled="loading" @change="selectPhoto"
             />
-            <p id="photo-help" class="muted photo-help">JPG、PNG、GIF 或 WebP，最大 2 MB</p>
+            <p id="photo-help" class="muted photo-help">JPG、PNG、GIF 或 WebP，最大 2 MB。查询时会将照片发送给 SiliconFlow 进行比较。</p>
           </div>
         </div>
         <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon class="query-error" />
