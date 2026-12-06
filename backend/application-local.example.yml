@@ -6,11 +6,7 @@ app:
     init-password: change-me
     init-name: 管理员
     init-contact: 13800000000
-  ai:
-    enabled: false
-    api-key: ""
-    # 硅基流动;也可换其他 OpenAI 兼容视觉模型服务
-    base-url: https://api.siliconflow.cn/v1
-    model: Qwen/Qwen3-VL-30B-A3B-Instruct
-  # 上传图片是相对路径时，AI 模型需要能访问的公网地址
-  public-base-url: ""
+  image-match:
+    encoder-url: http://127.0.0.1:8091
+    # 只从配置的 HTTPS 主机读取外链图片。站内上传直接读取本地文件。
+    external-hosts: images.unsplash.com

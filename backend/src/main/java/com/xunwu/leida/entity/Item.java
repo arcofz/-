@@ -20,6 +20,7 @@ public class Item {
     private String building;
     private OffsetDateTime eventTime;
     private String imageUrl;
+    private byte[] imageEmbedding;
     private String zone;
     private String aiKeywords;
     private String aiStatus;
@@ -117,6 +118,14 @@ public class Item {
 
     public void setEventTime(OffsetDateTime eventTime) {
         this.eventTime = eventTime;
+    }
+
+    public byte[] getImageEmbedding() {
+        return imageEmbedding;
+    }
+
+    public void setImageEmbedding(byte[] imageEmbedding) {
+        this.imageEmbedding = imageEmbedding;
     }
 
     public String getImageUrl() {

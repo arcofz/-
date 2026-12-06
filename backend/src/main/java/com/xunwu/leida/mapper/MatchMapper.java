@@ -7,10 +7,12 @@ import java.math.BigDecimal;
 
 public interface MatchMapper {
 
-    /** upsert:唯一键冲突时更新分数并回到 pending,返回行(含 id) */
+    /** upsert:唯一键冲突时更新分数，保留处理状态,返回行(含 id) */
     Match upsert(@Param("lostItemId") Long lostItemId,
                  @Param("foundItemId") Long foundItemId,
                  @Param("score") BigDecimal score);
+
+    int markImageNotified(@Param("id") Long id);
 
     Match findById(@Param("id") Long id);
 

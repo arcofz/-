@@ -10,58 +10,128 @@ import com.xunwu.leida.mapper.MatchMapper;
 import com.xunwu.leida.mapper.NotificationMapper;
 import com.xunwu.leida.security.CurrentUser;
 import com.xunwu.leida.security.UserContext;
-import com.xunwu.leida.util.MatchScoreCalculator;
+import com.xunwu.leida.util.ImageEmbedding;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
-import java.util.ArrayList;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
-/**
- * 智能匹配:评分取 Top5 并 upsert 到 matches;确认/拒绝仅失主或管理员(契约第 8 节)
- */
 @Service
 public class MatchService {
+
+    private static final double MIN_SIMILARITY = 0.15;
+    private static final double NOTIFY_SIMILARITY = 0.60;
+    private static final int AUTOMATIC_LIMIT = 5;
+    private static final int MANUAL_LIMIT = 6;
+    private static final Set<String> OPEN_STATUSES = Set.of("pending", "matched");
 
     private final ItemMapper itemMapper;
     private final MatchMapper matchMapper;
     private final NotificationMapper notificationMapper;
+    private final UploadService uploadService;
+    private final ImageEncoder imageEncoder;
 
-    public MatchService(ItemMapper itemMapper, MatchMapper matchMapper, NotificationMapper notificationMapper) {
+    public MatchService(ItemMapper itemMapper, MatchMapper matchMapper, NotificationMapper notificationMapper,
+                        UploadService uploadService, ImageEncoder imageEncoder) {
         this.itemMapper = itemMapper;
         this.matchMapper = matchMapper;
         this.notificationMapper = notificationMapper;
+        this.uploadService = uploadService;
+        this.imageEncoder = imageEncoder;
     }
 
-    /** GET /items/{id}/matches:候选为相反 type,评分排序取前 5 */
     @Transactional
     public List<MatchVO> matches(long itemId) {
-        Item item = itemMapper.findById(itemId);
+        Item item = itemMapper.findImageMatchSource(itemId);
         if (item == null) {
-            throw new BizException(404, "物品不存在");
+            if (itemMapper.findById(itemId) == null) {
+                throw new BizException(404, "物品不存在");
+            }
+            return List.of();
         }
-        String oppositeType = "lost".equals(item.getType()) ? "found" : "lost";
-        List<Item> candidates = itemMapper.findMatchCandidates(itemId, oppositeType);
+        if (item.getImageEmbedding() == null) {
+            return List.of();
+        }
+        List<ScoredCandidate> ranked = rank(item.getImageEmbedding(), item.getType(),
+                item.getPublisherId(), item.getCategoryId(), item.getId(), AUTOMATIC_LIMIT);
+        Map<Long, Match> saved = new HashMap<>();
+        ranked.stream().sorted(Comparator.comparing(result -> result.item().getId()))
+                .forEach(result -> saved.put(result.item().getId(), saveMatch(item, result)));
 
-        record Scored(Item candidate, MatchScoreCalculator.Result result) {
-        }
-        List<Scored> top = candidates.stream()
-                .map(c -> new Scored(c, MatchScoreCalculator.calculate(item, c)))
-                .sorted(Comparator.comparing((Scored s) -> s.result().score()).reversed()
-                        .thenComparing(s -> s.candidate().getId()))
-                .limit(5)
+        return ranked.stream()
+                .filter(result -> !"rejected".equals(saved.get(result.item().getId()).getStatus()))
+                .map(result -> MatchVO.of(saved.get(result.item().getId()), result.item(),
+                        result.score(), result.similarity()))
                 .toList();
+    }
 
-        List<MatchVO> result = new ArrayList<>();
-        for (Scored s : top) {
-            // lost/found 归一化:matches 唯一键固定为 (lost_item_id, found_item_id)
-            Long lostId = "lost".equals(item.getType()) ? item.getId() : s.candidate().getId();
-            Long foundId = "found".equals(item.getType()) ? item.getId() : s.candidate().getId();
-            Match match = matchMapper.upsert(lostId, foundId, s.result().score());
-            result.add(MatchVO.of(match, s.candidate(), s.result().reasons()));
+    public List<MatchVO> searchImage(String type, Long categoryId, MultipartFile file) {
+        Long userId = UserContext.require().id();
+        if (!"lost".equals(type) && !"found".equals(type)) {
+            throw new BizException(400, "type 只允许 lost 或 found");
         }
-        return result;
+
+        byte[] embedding = imageEncoder.encode(uploadService.readQueryImage(file));
+        return rank(embedding, type, userId, categoryId, null, MANUAL_LIMIT).stream()
+                .map(result -> MatchVO.of(null, result.item(), result.score(), result.similarity()))
+                .toList();
+    }
+
+    @Transactional
+    public void recommend(Item source, byte[] embedding) {
+        if (itemMapper.finishImageMatch(source) == 0) {
+            return;
+        }
+        rank(embedding, source.getType(), source.getPublisherId(), source.getCategoryId(),
+                source.getId(), AUTOMATIC_LIMIT).stream()
+                .sorted(Comparator.comparing(result -> result.item().getId()))
+                .forEach(result -> {
+                    Match match = saveMatch(source, result);
+                    if (result.similarity() >= NOTIFY_SIMILARITY && matchMapper.markImageNotified(match.getId()) == 1) {
+                        Item candidate = result.item();
+                        notify(source.getPublisherId(), "match", imageMatchMessage(source, candidate));
+                        notify(candidate.getPublisherId(), "match", imageMatchMessage(candidate, source));
+                    }
+                });
+    }
+
+    private String imageMatchMessage(Item ownItem, Item candidate) {
+        return "你发布的「" + ownItem.getTitle() + "」发现了一条相似线索「"
+                + candidate.getTitle() + "」，可在物品详情中核对照片。";
+    }
+
+    private List<ScoredCandidate> rank(byte[] embedding, String type, Long publisherId,
+                                       Long categoryId, Long sourceId, int limit) {
+        String oppositeType = "lost".equals(type) ? "found" : "lost";
+        float[] source = ImageEmbedding.decode(embedding);
+        return itemMapper.findImageMatchCandidates(oppositeType, publisherId, categoryId, sourceId).stream()
+                .map(candidate -> new ScoredCandidate(candidate,
+                        ImageEmbedding.cosine(source, ImageEmbedding.decode(candidate.getImageEmbedding()))))
+                .filter(result -> result.similarity() > MIN_SIMILARITY)
+                .sorted(Comparator.comparingDouble(ScoredCandidate::similarity).reversed()
+                        .thenComparing(result -> result.item().getId()))
+                .limit(limit)
+                .toList();
+    }
+
+    private Match saveMatch(Item source, ScoredCandidate result) {
+        boolean sourceIsLost = "lost".equals(source.getType());
+        Long lostId = sourceIsLost ? source.getId() : result.item().getId();
+        Long foundId = sourceIsLost ? result.item().getId() : source.getId();
+        return matchMapper.upsert(lostId, foundId, result.score());
+    }
+
+    private record ScoredCandidate(Item item, double similarity) {
+        BigDecimal score() {
+            return BigDecimal.valueOf(similarity * 100).setScale(2, RoundingMode.HALF_UP);
+        }
     }
 
     @Transactional
@@ -80,8 +150,13 @@ public class MatchService {
         if (match == null) {
             throw new BizException(404, "匹配记录不存在");
         }
-        Item lostItem = itemMapper.findById(match.getLostItemId());
-        Item foundItem = itemMapper.findById(match.getFoundItemId());
+        // 按物品 ID 顺序加锁，避免确认与认领审核互相覆盖状态。
+        long firstId = Math.min(match.getLostItemId(), match.getFoundItemId());
+        long secondId = Math.max(match.getLostItemId(), match.getFoundItemId());
+        Item first = itemMapper.findByIdForUpdate(firstId);
+        Item second = itemMapper.findByIdForUpdate(secondId);
+        Item lostItem = firstId == match.getLostItemId() ? first : second;
+        Item foundItem = firstId == match.getLostItemId() ? second : first;
         if (lostItem == null || foundItem == null) {
             throw new BizException(404, "匹配关联的物品不存在");
         }
@@ -91,6 +166,9 @@ public class MatchService {
         }
         if (!"pending".equals(match.getStatus())) {
             throw new BizException(409, "该匹配已处理");
+        }
+        if (confirm && (!OPEN_STATUSES.contains(lostItem.getStatus()) || !OPEN_STATUSES.contains(foundItem.getStatus()))) {
+            throw new BizException(409, "物品已结束寻找，无法确认匹配");
         }
         // WHERE 带 pending 条件,并发下影响行数为 0 视为冲突
         if (matchMapper.updateStatus(matchId, confirm ? "confirmed" : "rejected") == 0) {

@@ -5,15 +5,26 @@
 
     <!-- 联表带出分类、地点、发布者;地点名 = building + floor(floor 可空) -->
     <sql id="itemColumns">
-        SELECT i.id, i.title, i.description, i.type, i.status,
+        i.id, i.title, i.description, i.type, i.status,
                i.category_id, c.name AS category_name,
                i.location_id,
                CONCAT(l.building, COALESCE(' ' || l.floor, '')) AS location_name,
                l.building,
                i.event_time, i.image_url,
-               i.zone, i.ai_keywords, i.ai_status, i.bump_count, i.last_bumped_at, i.expire_at,
+               i.zone, i.ai_keywords,
+               CASE
+                   WHEN NULLIF(BTRIM(i.image_url), '') IS NULL
+                        OR i.status NOT IN ('pending', 'matched') OR i.expire_at &lt;= now() THEN 'none'
+                   WHEN i.image_match_embedding IS NOT NULL THEN 'done'
+                   WHEN i.ai_status = 'failed' THEN 'failed'
+                   ELSE 'pending'
+               END AS ai_status,
+               i.bump_count, i.last_bumped_at, i.expire_at,
                i.user_id AS publisher_id, u.name AS publisher_name, u.contact AS publisher_contact,
                i.created_at
+    </sql>
+
+    <sql id="itemFrom">
         FROM items i
         LEFT JOIN categories c ON c.id = i.category_id
         LEFT JOIN locations l ON l.id = i.location_id
@@ -41,7 +52,8 @@
     </sql>
 
     <select id="findPage" resultType="com.xunwu.leida.entity.Item">
-        <include refid="itemColumns"/>
+        SELECT <include refid="itemColumns"/>
+        <include refid="itemFrom"/>
         <include refid="listFilter"/>
         ORDER BY COALESCE(i.last_bumped_at, i.created_at) DESC, i.created_at DESC, i.id DESC
         LIMIT #{limit} OFFSET #{offset}
@@ -54,12 +66,14 @@
     </select>
 
     <select id="findById" resultType="com.xunwu.leida.entity.Item">
-        <include refid="itemColumns"/>
+        SELECT <include refid="itemColumns"/>
+        <include refid="itemFrom"/>
         WHERE i.id = #{id} AND i.deleted_at IS NULL
     </select>
 
     <select id="findByIdForUpdate" resultType="com.xunwu.leida.entity.Item">
-        <include refid="itemColumns"/>
+        SELECT <include refid="itemColumns"/>
+        <include refid="itemFrom"/>
         WHERE i.id = #{id} AND i.deleted_at IS NULL
         FOR UPDATE OF i
     </select>
@@ -68,7 +82,8 @@
         INSERT INTO items (user_id, title, description, type, status,
                            category_id, location_id, event_time, image_url, zone, ai_status)
         VALUES (#{publisherId}, #{title}, #{description}, #{type}, 'pending',
-                #{categoryId}, #{locationId}, #{eventTime}, #{imageUrl}, #{zone}, 'none')
+                #{categoryId}, #{locationId}, #{eventTime}, #{imageUrl}, #{zone},
+                CASE WHEN #{imageUrl,jdbcType=VARCHAR} IS NULL THEN 'none' ELSE 'pending' END)
     </insert>
 
     <update id="update">
@@ -78,6 +93,18 @@
             category_id = #{categoryId},
             location_id = #{locationId},
             event_time = #{eventTime},
+            image_match_embedding = CASE WHEN image_url IS DISTINCT FROM #{imageUrl} THEN NULL ELSE image_match_embedding END,
+            image_match_due_at = CASE
+                WHEN #{imageUrl,jdbcType=VARCHAR} IS NULL THEN NULL
+                WHEN image_url IS DISTINCT FROM #{imageUrl} OR category_id IS DISTINCT FROM #{categoryId} THEN now()
+                ELSE image_match_due_at
+            END,
+            ai_keywords = CASE WHEN image_url IS DISTINCT FROM #{imageUrl} THEN NULL ELSE ai_keywords END,
+            ai_status = CASE
+                WHEN #{imageUrl,jdbcType=VARCHAR} IS NULL THEN 'none'
+                WHEN image_url IS DISTINCT FROM #{imageUrl} THEN 'pending'
+                ELSE ai_status
+            END,
             image_url = #{imageUrl},
             zone = #{zone},
             updated_at = now()
@@ -96,23 +123,83 @@
         WHERE item_id = #{itemId} AND claimant_id = #{userId}
     </select>
 
-    <select id="findMatchCandidates" resultType="com.xunwu.leida.entity.Item">
-        <include refid="itemColumns"/>
-        WHERE i.deleted_at IS NULL
-          AND i.id != #{id}
-          AND i.type = #{type}
-          AND i.status NOT IN ('cancelled', 'completed')
+    <sql id="openImageFilter">
+        i.deleted_at IS NULL AND i.status IN ('pending', 'matched') AND i.expire_at > now()
+        AND NULLIF(BTRIM(i.image_url), '') IS NOT NULL
+    </sql>
+
+    <select id="findImageMatchSource" resultType="com.xunwu.leida.entity.Item">
+        SELECT id, title, type, category_id, user_id AS publisher_id, image_match_embedding AS image_embedding
+        FROM items i
+        WHERE i.id = #{id} AND <include refid="openImageFilter"/>
     </select>
+
+    <select id="findImageMatchWork" resultType="com.xunwu.leida.entity.Item">
+        SELECT id, title, type, category_id, user_id AS publisher_id, image_url, image_match_embedding AS image_embedding
+        FROM items i
+        WHERE <include refid="openImageFilter"/>
+          AND i.image_match_due_at &lt;= now()
+        ORDER BY i.image_match_due_at, i.id
+        LIMIT 8
+    </select>
+
+    <select id="findImageMatchCandidates" resultType="com.xunwu.leida.entity.Item">
+        SELECT <include refid="itemColumns"/>, i.image_match_embedding AS image_embedding
+        <include refid="itemFrom"/>
+        WHERE <include refid="openImageFilter"/>
+          AND i.type = #{oppositeType}
+          AND i.user_id != #{publisherId}
+          AND i.image_match_embedding IS NOT NULL
+        <choose>
+            <when test="sourceId != null">
+                AND i.category_id IS NOT DISTINCT FROM #{categoryId,jdbcType=BIGINT}
+                AND NOT EXISTS (
+                    SELECT 1 FROM matches m
+                    WHERE m.status = 'rejected'
+                    <choose>
+                        <when test="oppositeType == 'found'">
+                            AND m.lost_item_id = #{sourceId} AND m.found_item_id = i.id
+                        </when>
+                        <otherwise>
+                            AND m.found_item_id = #{sourceId} AND m.lost_item_id = i.id
+                        </otherwise>
+                    </choose>
+                )
+            </when>
+            <when test="categoryId != null">
+                AND i.category_id = #{categoryId}
+            </when>
+        </choose>
+    </select>
+
+    <sql id="imageMatchWorkVersion">
+        <include refid="openImageFilter"/>
+        AND i.id = #{source.id} AND i.image_match_due_at &lt;= now()
+        AND i.image_url = #{source.imageUrl}
+        AND i.category_id IS NOT DISTINCT FROM #{source.categoryId,jdbcType=BIGINT}
+    </sql>
+
+    <update id="storeImageEmbedding">
+        UPDATE items i
+        SET image_match_embedding = #{embedding,jdbcType=BINARY}, ai_status = 'done'
+        WHERE <include refid="imageMatchWorkVersion"/> AND i.image_match_embedding IS NULL
+    </update>
+
+    <update id="finishImageMatch">
+        UPDATE items i
+        SET image_match_due_at = NULL
+        WHERE <include refid="imageMatchWorkVersion"/> AND i.image_match_embedding IS NOT NULL
+    </update>
+
+    <update id="deferImageMatch">
+        UPDATE items i
+        SET ai_status = 'failed', image_match_due_at = now() + INTERVAL '15 minutes'
+        WHERE <include refid="imageMatchWorkVersion"/> AND i.image_match_embedding IS NULL
+    </update>
 
     <update id="updateStatus">
         UPDATE items
         SET status = #{status}, updated_at = now()
-        WHERE id = #{id} AND deleted_at IS NULL
-    </update>
-
-    <update id="updateAi">
-        UPDATE items
-        SET ai_keywords = #{keywords}, ai_status = #{status}, updated_at = now()
         WHERE id = #{id} AND deleted_at IS NULL
     </update>
 

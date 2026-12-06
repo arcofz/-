@@ -1,24 +1,30 @@
 <template>
   <div class="page">
     <div class="head">
-      <h1>匹配推荐</h1>
-      <el-button text @click="backToList">返回列表</el-button>
+      <h1>图像匹配推荐</h1>
+      <div class="head-actions">
+        <el-button v-if="item?.imageUrl" text :loading="loading" @click="fetchAll">刷新推荐</el-button>
+        <el-button text @click="backToList">返回列表</el-button>
+      </div>
     </div>
 
     <el-card v-if="item" shadow="never" class="source-card">
       <div class="source">
+        <el-image v-if="item.imageUrl" :src="item.imageUrl" fit="cover" class="match-photo" :alt="item.title" />
         <StatusTag dict="itemType" :value="item.type" />
         <span class="source-title">{{ item.title }}</span>
         <span class="muted">{{ item.description || '' }}</span>
       </div>
     </el-card>
 
+    <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon />
     <div v-loading="loading" class="match-list">
       <el-card v-for="m in matches" :key="m.id" shadow="never" class="match-card">
         <div class="match-row">
+          <el-image :src="m.imageUrl" fit="cover" class="match-photo" :alt="m.otherTitle" />
           <div class="score-block">
-            <div class="score">{{ m.score }}</div>
-            <div class="score-label">匹配度</div>
+            <div class="score">{{ Number(m.score).toFixed(1) }}%</div>
+            <div class="score-label">图像相似度</div>
           </div>
           <div class="match-main">
             <div class="match-title-row">
@@ -26,35 +32,27 @@
               <StatusTag dict="matchStatus" :value="m.status" />
             </div>
             <p class="muted match-desc">{{ m.otherDescription || '' }}</p>
-            <div class="reason">
-              <el-icon class="reason-icon"><InfoFilled /></el-icon>
-              <span>{{ reasonText(m) }}</span>
-            </div>
           </div>
-          <div class="match-actions" v-if="canOperate">
-            <template v-if="m.status === 'pending'">
+          <div class="match-actions">
+            <el-button text type="primary" size="small" @click="goDetail(m)">查看物品</el-button>
+            <template v-if="canOperate && m.status === 'pending'">
               <el-button type="success" size="small" @click="onAction(m, 'confirm')">确认匹配</el-button>
               <el-button type="danger" size="small" plain @click="onAction(m, 'reject')">拒绝</el-button>
             </template>
-            <el-button v-else text type="primary" size="small" @click="goDetail(m)">查看物品</el-button>
-          </div>
-          <div class="match-actions" v-else>
-            <el-button text type="primary" size="small" @click="goDetail(m)">查看物品</el-button>
           </div>
         </div>
         <el-progress :percentage="Math.min(100, Math.round(m.score))" :stroke-width="8" class="score-bar" :color="scoreColor(m.score)" />
       </el-card>
     </div>
 
-    <el-empty v-if="!loading && matches.length === 0" description="暂无匹配结果，可能物品特征较特殊或对应物品尚未发布" />
+    <el-empty v-if="!loading && !error && matches.length === 0" :description="emptyText" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { InfoFilled } from '@element-plus/icons-vue'
 import { getItem } from '../api/items'
 import { getMatches, confirmMatch, rejectMatch } from '../api/matches'
 import { useAuthStore } from '../stores/auth'
@@ -64,22 +62,23 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-const itemId = route.params.id
 const item = ref(null)
 const matches = ref([])
 const loading = ref(false)
+const error = ref('')
 
 const canOperate = computed(
-  () => auth.isLoggedIn && item.value?.type === 'lost' && Number(item.value.userId) === Number(auth.user?.id)
+  () => auth.isAdmin || (auth.isLoggedIn && item.value?.type === 'lost' && Number(item.value.userId) === Number(auth.user?.id))
 )
 
 const backToList = () => router.push('/items')
 
-const reasonText = (m) => {
-  if (m.reason) return m.reason
-  if (Array.isArray(m.reasons)) return m.reasons.join('；')
-  return ''
-}
+const emptyText = computed(() => {
+  if (!item.value?.imageUrl) return '该物品暂无照片'
+  if (item.value.aiStatus === 'pending') return '正在提取图像特征，稍后刷新可查看推荐'
+  if (item.value.aiStatus === 'failed') return '暂未提取到图像特征，发布者可尝试更换照片'
+  return '暂无相似的物品线索'
+})
 
 const scoreColor = (score) => (score >= 80 ? '#67c23a' : score >= 60 ? '#e6a23c' : '#909399')
 
@@ -88,36 +87,18 @@ const goDetail = (m) => {
 }
 
 const fetchAll = async () => {
+  const itemId = route.params.id
   loading.value = true
+  error.value = ''
   try {
     const [itemData, matchList] = await Promise.all([getItem(itemId), getMatches(itemId)])
+    if (route.params.id !== itemId) return
     item.value = itemData
-    // 兼容后端直接内嵌对方物品信息（otherItem）或只返回 ID 的形态
-    const base = (matchList || []).map((m) => {
-      const otherId = m.otherItem?.id ?? (Number(m.lostItemId) === Number(itemId) ? m.foundItemId : m.lostItemId)
-      return {
-        ...m,
-        otherId,
-        otherTitle: m.otherItem?.title || m.otherTitle || m.opponentTitle || '',
-        otherDescription: m.otherItem?.description || m.otherDescription || ''
-      }
-    })
-    // 只返回 ID 时补拉对方物品详情用于展示
-    await Promise.all(
-      base.map(async (m) => {
-        if (m.otherTitle) return
-        try {
-          const other = await getItem(m.otherId)
-          m.otherTitle = other.title
-          m.otherDescription = other.description
-        } catch (e) {
-          // 拉取失败仍展示物品 ID
-        }
-      })
-    )
-    matches.value = base
+    matches.value = matchList
+  } catch (e) {
+    if (route.params.id === itemId) error.value = e.message || '加载推荐失败，请重试'
   } finally {
-    loading.value = false
+    if (route.params.id === itemId) loading.value = false
   }
 }
 
@@ -140,12 +121,13 @@ const onAction = (m, action) => {
     .catch(() => {})
 }
 
-onMounted(fetchAll)
+watch(() => route.params.id, fetchAll, { immediate: true })
 </script>
 
 <style scoped>
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
 }
@@ -169,7 +151,6 @@ onMounted(fetchAll)
   display: flex;
   flex-direction: column;
   gap: 14px;
-  min-height: 200px;
 }
 
 .match-card {
@@ -184,7 +165,7 @@ onMounted(fetchAll)
 }
 
 .score-block {
-  width: 72px;
+  width: 92px;
   text-align: center;
   flex-shrink: 0;
 }
@@ -202,7 +183,7 @@ onMounted(fetchAll)
 
 .match-main {
   flex: 1;
-  min-width: 260px;
+  min-width: 150px;
 }
 
 .match-title-row {
@@ -221,20 +202,11 @@ onMounted(fetchAll)
   font-size: 13px;
 }
 
-.reason {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  font-size: 13px;
-  color: #4a5568;
-  background: #f0f7ff;
-  border-radius: 6px;
-  padding: 6px 10px;
-}
-
-.reason-icon {
-  color: #409eff;
-  margin-top: 2px;
+.match-photo {
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+  border-radius: 10px;
 }
 
 .match-actions {

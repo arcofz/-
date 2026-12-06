@@ -56,16 +56,8 @@
             </div>
           </div>
 
-          <div class="ai-box" v-if="item.aiKeywords && item.aiKeywords.length">
-            <div class="ai-head">
-              <span>AI 提取线索</span>
-              <em>{{ item.aiStatus === 'fallback' ? '本地提取' : '视觉模型识别' }}</em>
-            </div>
-            <div class="ai-tags">
-              <span v-for="k in item.aiKeywords" :key="k" class="ai-tag">{{ k }}</span>
-            </div>
-          </div>
-          <p v-else-if="item.aiStatus === 'pending'" class="ai-pending">视觉模型识别中…</p>
+          <p v-if="item.aiStatus === 'pending'" class="image-status">正在提取图像特征，推荐稍后更新。</p>
+          <p v-else-if="item.aiStatus === 'failed'" class="image-status">暂未提取到图像特征。发布者可尝试换一张照片。</p>
 
           <div class="action-card">
             <div class="stat-row">
@@ -100,7 +92,7 @@
                 编辑
               </el-button>
               <el-button v-if="isOwner" class="btn-soft" :loading="bumping" @click="onBump">擦亮</el-button>
-              <el-button class="btn-ghost" @click="$router.push(`/matches/${item.id}`)">匹配推荐</el-button>
+              <el-button v-if="item.imageUrl && ['pending', 'matched'].includes(item.status)" class="btn-ghost" @click="$router.push(`/matches/${item.id}`)">图像匹配推荐</el-button>
               <el-button v-if="isOwner" text type="danger" class="delete-link" @click="onDelete">删除</el-button>
             </div>
             <p class="note">助力 +1，有效线索 +5；同一用户对同一条信息各限一次。</p>
@@ -375,46 +367,7 @@ watch(() => route.params.id, fetchDetail)
   text-align: right;
 }
 
-.ai-box {
-  margin-bottom: 20px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: rgba(255, 253, 248, 0.7);
-  border: 1px dashed var(--line-strong);
-}
-
-.ai-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 9px;
-  font-size: 12px;
-  color: var(--ink-soft);
-  font-weight: 600;
-}
-
-.ai-head em {
-  font-style: normal;
-  color: var(--gold);
-  font-size: 10.5px;
-  font-weight: 500;
-}
-
-.ai-tags {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.ai-tag {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--surface-soft);
-  color: var(--ink-soft);
-  font-size: 11.5px;
-}
-
-.ai-pending {
+.image-status {
   color: var(--muted);
   font-size: 12px;
   margin: 0 0 18px;
