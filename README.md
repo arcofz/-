@@ -33,7 +33,7 @@
 createdb xunwu_leida
 psql -d xunwu_leida -f database/schema.sql
 psql -d xunwu_leida -f database/seed.sql
-# 演示账号 + 6 条图文一致的演示物品
+# 演示账号 + 7 条图文一致的演示物品
 psql -d xunwu_leida -f database/demo_data.sql
 ```
 

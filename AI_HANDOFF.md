@@ -46,7 +46,7 @@
 - 高遗失地点排行
 - 后台分类/地点增删改、用户角色/学生认证
 - 前端视觉系统（米白 + 墨绿 + 衬线标题 + 圆角卡片）
-- 演示数据：4 个账号、6 条图文一致物品、1 条聊天
+- 演示数据：4 个账号、7 条图文一致物品、1 条聊天
 
 未实现 / 部分实现：
 
@@ -271,7 +271,7 @@ npm run dev
 
 1. **仓库是 public**：不要提交 `backend/application-local.yml`、`frontend/.env.local`、真实 Key。
 2. AI Key 只在本地；换机器执行 `AI_API_KEY=... python backend/scripts/setup_local.py`。
-3. 仓库自带 `demo_data.sql` 才能在新机器得到演示账号和 6 条物品；只跑 schema+seed 不会有。
+3. 仓库自带 `demo_data.sql` 才能在新机器得到演示账号和 7 条物品；只跑 schema+seed 不会有。
 4. `demo_data.sql` 会重置演示账号密码。
 5. 当前机器 PostgreSQL 是 17.11，README/课程材料写 16；SQL 兼容。
 6. Maven 未全局安装；可用 IDEA Maven 或安装 Maven 3.9+。

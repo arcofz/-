@@ -1,4 +1,4 @@
--- 演示数据: 4 个账号 + 6 条图文一致的物品 + 1 条聊天
+-- 演示数据: 4 个账号 + 7 条图文一致的物品 + 1 条聊天
 -- 依赖 database/seed.sql 的分类/地点；可重复执行
 SET client_encoding TO 'UTF8';
 
@@ -100,6 +100,19 @@ FROM users u, categories c, locations l
 WHERE u.student_no = '2023003' AND c.name = '其他'
   AND l.building = '操场' AND l.floor IS NULL
   AND NOT EXISTS (SELECT 1 FROM items i WHERE i.title = '绿色保温杯' AND i.deleted_at IS NULL);
+
+-- 黑色折叠伞（招领，用于图像匹配演示）
+INSERT INTO items (user_id, title, description, type, status, category_id, location_id,
+                   event_time, image_url, zone, ai_keywords, ai_status)
+SELECT u.id, '黑色折叠伞',
+       '图书馆一楼服务台捡到黑色折叠伞，伞面有白色雨滴花纹，请失主核对照片。',
+       'found', 'pending', c.id, l.id, '2026-12-01T11:00:00+08:00',
+       'https://images.unsplash.com/photo-1519692933481-e162a57d6721?w=900&q=80',
+       'general', '雨伞,黑色,折叠伞,雨滴花纹', 'done'
+FROM users u, categories c, locations l
+WHERE u.student_no = '2023001' AND c.name = '雨伞'
+  AND l.building = '图书馆' AND l.floor = '1F'
+  AND NOT EXISTS (SELECT 1 FROM items i WHERE i.title = '黑色折叠伞' AND i.deleted_at IS NULL);
 
 -- 李四向张三询问双肩包
 INSERT INTO messages (item_id, sender_id, receiver_id, content, created_at)
