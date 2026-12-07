@@ -28,16 +28,13 @@ public class ItemService {
     private final CategoryMapper categoryMapper;
     private final LocationMapper locationMapper;
     private final UserMapper userMapper;
-    private final AiImageService aiImageService;
 
     public ItemService(ItemMapper itemMapper, CategoryMapper categoryMapper,
-                       LocationMapper locationMapper, UserMapper userMapper,
-                       AiImageService aiImageService) {
+                       LocationMapper locationMapper, UserMapper userMapper) {
         this.itemMapper = itemMapper;
         this.categoryMapper = categoryMapper;
         this.locationMapper = locationMapper;
         this.userMapper = userMapper;
-        this.aiImageService = aiImageService;
     }
 
     public PageResult<ItemVO> list(String keyword, String type, Long categoryId, Long locationId, String zone, int page, int pageSize) {
@@ -71,13 +68,11 @@ public class ItemService {
         item.setCategoryId(req.categoryId());
         item.setLocationId(req.locationId());
         item.setEventTime(req.eventTime());
-        item.setImageUrl(req.imageUrl());
+        item.setImageUrl(req.imageUrl() == null || req.imageUrl().isBlank() ? null : req.imageUrl());
         String zone = req.zone() == null || req.zone().isBlank() ? "general" : req.zone();
         requireZonePermission(user, zone);
         item.setZone(zone);
         itemMapper.insert(item);
-        aiImageService.extractAsync(item.getId(), item.getImageUrl(),
-                item.getTitle() + " " + (item.getDescription() == null ? "" : item.getDescription()));
         return detail(item.getId());
     }
 
@@ -91,7 +86,6 @@ public class ItemService {
     public ItemDetailVO update(long id, ItemUpdateRequest req) {
         CurrentUser user = UserContext.require();
         Item item = requireItem(id);
-        String oldImage = item.getImageUrl();
         requireOwnerOrAdmin(item, user);
         if ("completed".equals(item.getStatus()) || "cancelled".equals(item.getStatus())) {
             throw new BizException(409, "已完成或已取消的物品不能编辑");
@@ -102,15 +96,11 @@ public class ItemService {
         item.setCategoryId(req.categoryId());
         item.setLocationId(req.locationId());
         item.setEventTime(req.eventTime());
-        item.setImageUrl(req.imageUrl());
+        item.setImageUrl(req.imageUrl() == null || req.imageUrl().isBlank() ? null : req.imageUrl());
         String zone = req.zone() == null || req.zone().isBlank() ? item.getZone() : req.zone();
         requireZonePermission(user, zone);
         item.setZone(zone);
         itemMapper.update(item);
-        if (req.imageUrl() != null && !req.imageUrl().equals(oldImage)) {
-            aiImageService.extractAsync(id, req.imageUrl(),
-                    item.getTitle() + " " + (item.getDescription() == null ? "" : item.getDescription()));
-        }
         return detail(id);
     }
 

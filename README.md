@@ -7,21 +7,22 @@
 - 前端：Vue 3、Vite、Element Plus、Pinia、Axios
 - 后端：Java 21、Spring Boot 3、MyBatis、JWT
 - 数据库：PostgreSQL 16
+- 视觉匹配：SiliconFlow、Qwen/Qwen3-VL-30B-A3B-Instruct
 - 构建：Maven、npm
 
 ## 目录
 
 - `backend/`：Spring Boot 后端
 - `frontend/`：Vue 3 前端
-- `database/`：建表、种子数据、AI 扩展脚本
+- `database/`：建表、种子数据、迁移
 - `docs/`：接口契约
 
 ## 核心设计
 
 - 角色：游客、学生、管理员
 - 流程：发布 → 匹配 → 通知 → 认领审核 → 交接归档
-- 8 张业务表：users、categories、locations、items、matches、claims、handovers、notifications；另有 messages 聊天表
-- 匹配权重：分类 40、地点 25、时间 20、文本 15
+- 8 张业务表：users、categories、locations、items、matches、claims、handovers、notifications；另有 messages 聊天表和 image_match_scores 评分缓存表
+- 图像匹配：由 Qwen3-VL 直接比较照片并按模型分数排序。手动以图查找最多 6 条，自动推荐最多 5 条，均要求相似度大于 0.15。自动推荐达到 0.60 时通知双方。
 - 认领通过：claims 状态 + handovers + notifications 在同一个事务里
 
 ## 快速开始
@@ -36,15 +37,20 @@ psql -d xunwu_leida -f database/seed.sql
 psql -d xunwu_leida -f database/demo_data.sql
 ```
 
+已有数据库在本次升级前执行：
+
+```bash
+psql -v ON_ERROR_STOP=1 -d xunwu_leida -f database/migrations/20261206_qwen_image_matching.sql
+```
+
 ### 2. 后端
 
-需要 JDK 21、Maven 3.9+（或 IDEA 自带的 Maven）。
+需要 JDK 21、Maven 3.9+（或 IDEA 自带的 Maven）。通过环境变量 `AI_API_KEY` 提供 SiliconFlow 密钥。服务地址和模型默认已配置，可分别通过 `AI_BASE_URL` 和 `AI_MODEL` 覆盖。
 
 ```bash
 cd backend
-# 生成 application-local.yml（不要提交，已在 .gitignore 中）
-AI_API_KEY=<你的 Key> python scripts/setup_local.py
-# 也可用环境变量 DB_URL、DB_USER、DB_PASSWORD、JWT_SECRET
+# 先通过终端环境或 IDE 的运行配置设置 AI_API_KEY
+# 本地数据库可配置 DB_URL、DB_USER、DB_PASSWORD、JWT_SECRET
 mvn spring-boot:run
 ```
 
@@ -69,7 +75,9 @@ npm install
 npm run dev
 ```
 
-默认地址 `http://localhost:5173`，`/api` 代理到 8080。
+默认地址 `http://localhost:5173`，`/api` 和 `/uploads` 代理到 8080。登录后可在失物列表点「以图查找」。发布带图物品后，可在详情打开「图像匹配推荐」。
+
+后台会分批处理存量图片和待匹配的物品。需要评分时，后端将压缩后的照片发送给 SiliconFlow。自动匹配会缓存配对分数，以便复用。本地上传的图片从上传目录读取；外链仅从 `IMAGE_MATCH_EXTERNAL_HOSTS` 配置的 HTTPS 主机读取，默认包含演示数据使用的 `images.unsplash.com`。
 
 ## 分支与提交
 
@@ -83,9 +91,7 @@ npm run dev
 ## 文档
 
 - 接口契约：`docs/api.md`
-- AI 配置：`AI_ENABLED`、`AI_API_KEY`、`AI_BASE_URL`、`AI_MODEL`，用 `backend/scripts/setup_local.py` 生成本地配置
 - 建表脚本：`database/schema.sql`
-- AI 扩展：`database/ai_extension.sql`
 
 ## 说明
 

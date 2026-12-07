@@ -4,13 +4,35 @@
 <mapper namespace="com.xunwu.leida.mapper.MatchMapper">
 
     <!-- 唯一键 lost_item_id + found_item_id;已存在只刷新分数,保留已确认/已拒绝状态 -->
-    <select id="upsert" resultType="com.xunwu.leida.entity.Match">
+    <select id="upsert" affectData="true" flushCache="true" resultType="com.xunwu.leida.entity.Match">
         INSERT INTO matches (lost_item_id, found_item_id, score)
         VALUES (#{lostItemId}, #{foundItemId}, #{score})
         ON CONFLICT (lost_item_id, found_item_id)
         DO UPDATE SET score = EXCLUDED.score
         RETURNING id, lost_item_id, found_item_id, score, status, created_at
     </select>
+
+    <insert id="saveImageScore">
+        INSERT INTO image_match_scores
+            (lost_item_id, found_item_id, engine, lost_image_url, found_image_url, similarity)
+        SELECT lost.id, found.id, #{engine}, lost.image_url, found.image_url, #{similarity}
+        FROM items lost CROSS JOIN items found
+        WHERE lost.id = #{lost.id} AND found.id = #{found.id}
+          AND lost.image_url = #{lost.imageUrl} AND found.image_url = #{found.imageUrl}
+          AND lost.deleted_at IS NULL AND found.deleted_at IS NULL
+        ON CONFLICT (lost_item_id, found_item_id, engine)
+        DO UPDATE SET lost_image_url = EXCLUDED.lost_image_url,
+                      found_image_url = EXCLUDED.found_image_url,
+                      similarity = EXCLUDED.similarity
+        WHERE image_match_scores.lost_image_url IS DISTINCT FROM EXCLUDED.lost_image_url
+           OR image_match_scores.found_image_url IS DISTINCT FROM EXCLUDED.found_image_url
+    </insert>
+
+    <update id="markImageNotified">
+        UPDATE matches
+        SET image_notified_at = now()
+        WHERE id = #{id} AND status = 'pending' AND image_notified_at IS NULL
+    </update>
 
     <select id="findById" resultType="com.xunwu.leida.entity.Match">
         SELECT id, lost_item_id, found_item_id, score, status, created_at

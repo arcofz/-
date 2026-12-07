@@ -56,6 +56,9 @@
             list-type="picture-card"
           >
             <el-icon><Plus /></el-icon>
+            <template #tip>
+              <div class="el-upload__tip">发布后的照片会用于 SiliconFlow 图像比对。</div>
+            </template>
           </el-upload>
         </el-form-item>
         <el-form-item>

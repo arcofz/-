@@ -39,14 +39,23 @@ public interface ItemMapper {
     /** 当前用户对该物品是否有已通过的认领;认领模块复用 */
     boolean hasApprovedClaim(@Param("itemId") Long itemId, @Param("userId") Long userId);
 
-    /** 匹配候选:相反 type、未删、非 cancelled/completed,排除自身 */
-    List<Item> findMatchCandidates(@Param("id") Long id, @Param("type") String type);
+    Item findImageMatchSource(@Param("id") long id);
+
+    List<Item> findImageMatchWork(@Param("engine") String engine);
+
+    List<Item> findImageMatchCandidates(@Param("oppositeType") String oppositeType,
+                                        @Param("publisherId") Long publisherId,
+                                        @Param("categoryId") Long categoryId,
+                                        @Param("source") Item source,
+                                        @Param("engine") String engine);
+
+    int finishImageMatch(@Param("source") Item source, @Param("engine") String engine);
+
+    int deferImageMatch(@Param("source") Item source, @Param("engine") String engine,
+                        @Param("invalidImage") boolean invalidImage);
 
     /** 仅更新状态(匹配确认/认领审核/交接完成时调用) */
     int updateStatus(@Param("id") Long id, @Param("status") String status);
-
-    /** AI 识图结果 */
-    int updateAi(@Param("id") Long id, @Param("keywords") String keywords, @Param("status") String status);
 
     /** 擦亮:热度 +1、更新时间、有效期延长 30 天 */
     int bump(@Param("id") Long id);

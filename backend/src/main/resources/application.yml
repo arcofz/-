@@ -3,7 +3,7 @@ server:
 
 spring:
   config:
-    # 本地不提交的配置(含 AI Key、初始管理员密码)
+    # 本地不提交的配置（含初始管理员密码）
     import: optional:file:./application-local.yml
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/xunwu_leida}
@@ -29,13 +29,12 @@ app:
     # 相对 backend 工作目录;public-base-url 为空时返回 /uploads/xxx
     dir: ${UPLOAD_DIR:uploads}
     public-base-url: ${UPLOAD_PUBLIC_BASE_URL:}
-  public-base-url: ${APP_PUBLIC_BASE_URL:}
-  ai:
-    # 配置 AI_API_KEY 后启用;兼容 OpenAI 协议的视觉模型接口
-    enabled: ${AI_ENABLED:false}
-    base-url: ${AI_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
+  image-match:
+    base-url: ${AI_BASE_URL:https://api.siliconflow.cn/v1}
+    model: ${AI_MODEL:Qwen/Qwen3-VL-30B-A3B-Instruct}
     api-key: ${AI_API_KEY:}
-    model: ${AI_MODEL:qwen-vl-plus}
+    external-hosts: ${IMAGE_MATCH_EXTERNAL_HOSTS:images.unsplash.com}
+    worker-delay-ms: ${IMAGE_MATCH_WORKER_DELAY_MS:5000}
   cleanup:
     # 每天 03:00
     cron: ${CLEANUP_CRON:0 0 3 * * *}

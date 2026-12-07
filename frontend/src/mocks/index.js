@@ -92,11 +92,6 @@ const maskContact = (contact) => {
   return contact.slice(0, 3) + '****' + contact.slice(-4)
 }
 
-const mockKeywords = (text) => {
-  const words = (text || '').match(/[一-龥A-Za-z0-9]{2,}/g) || []
-  return [...new Set(words)].slice(0, 4).join(',')
-}
-
 const enrichItem = (item, config) => {
   const user = byId(db.users, item.userId)
   const cat = db.categories.find((c) => c.id === Number(item.categoryId))
@@ -114,8 +109,8 @@ const enrichItem = (item, config) => {
   return {
     ...item,
     zone: item.zone || 'general',
-    aiKeywords: item.aiKeywords != null ? item.aiKeywords.split(',').filter(Boolean) : mockKeywords(item.title + ' ' + (item.description || '')).split(',').filter(Boolean),
-    aiStatus: item.aiStatus || 'fallback',
+    aiKeywords: [],
+    aiStatus: item.imageUrl ? 'done' : 'none',
     bumpCount: item.bumpCount || 0,
     lastBumpedAt: item.lastBumpedAt || null,
     expireAt: item.expireAt || new Date(new Date(item.createdAt).getTime() + 30 * 86400000).toISOString(),
@@ -126,28 +121,22 @@ const enrichItem = (item, config) => {
   }
 }
 
-const matchReason = (m) => {
-  const lost = byId(db.items, m.lostItemId)
-  const found = byId(db.items, m.foundItemId)
-  const parts = []
-  if (lost?.categoryId === found?.categoryId) parts.push('分类一致')
-  if (lost?.locationId === found?.locationId) parts.push('地点一致')
-  if (lost && found) {
-    const diff = Math.abs(new Date(lost.eventTime) - new Date(found.eventTime))
-    if (diff < 24 * 3600 * 1000) parts.push('时间接近（24 小时内）')
+const openPhoto = (item) => item && !item.deletedAt && item.imageUrl && ['pending', 'matched'].includes(item.status)
+
+const matchCandidate = (item, score) => {
+  const detail = enrichItem(item)
+  return {
+    otherId: detail.id, otherTitle: detail.title, otherDescription: detail.description, otherType: detail.type,
+    categoryId: detail.categoryId, categoryName: detail.categoryName, locationId: detail.locationId,
+    locationName: detail.locationName, eventTime: detail.eventTime, imageUrl: detail.imageUrl,
+    score, similarity: score / 100, reasons: ['演示图像相似度']
   }
-  if (lost && found && lost.title && found.title) {
-    const a = lost.title.toLowerCase()
-    const b = found.title.toLowerCase()
-    if (a.includes('伞') && b.includes('伞')) parts.push('文本相似：均含「伞」')
-    else if (a.includes('杯') && b.includes('杯')) parts.push('文本相似：均含「杯」')
-    else if (a.includes('卡') && b.includes('卡')) parts.push('文本相似：均含「卡」')
-  }
-  if (parts.length === 0) parts.push('综合特征有一定相似度')
-  return parts.join('；')
 }
 
-const enrichMatch = (m) => ({ ...m, reason: matchReason(m) })
+const enrichMatch = (match, sourceId = match.lostItemId) => {
+  const other = byId(db.items, sourceId === match.lostItemId ? match.foundItemId : match.lostItemId)
+  return { ...match, ...matchCandidate(other, match.score) }
+}
 
 const enrichClaim = (claim) => {
   const item = byId(db.items, claim.itemId)
@@ -214,8 +203,6 @@ const routes = {
       status: 'pending', categoryId: body.categoryId ?? null, locationId: body.locationId ?? null,
       eventTime: body.eventTime || now, imageUrl: body.imageUrl || null,
       zone: body.zone || 'general',
-      aiKeywords: mockKeywords(title + ' ' + (body.description || '')),
-      aiStatus: 'fallback',
       bumpCount: 0, lastBumpedAt: null,
       expireAt: new Date(Date.now() + 30 * 86400000).toISOString(),
       deletedAt: null, createdAt: now, updatedAt: now
@@ -275,11 +262,31 @@ const routes = {
   },
 
   'GET /items/:id/matches': (config, id) => {
+    const source = byId(db.items, id)
+    if (!source || source.deletedAt) throw fail(404, '物品不存在', 404)
+    if (!openPhoto(source)) return ok([])
     const list = db.matches
-      .filter((m) => m.lostItemId === Number(id) || m.foundItemId === Number(id))
+      .filter((m) => m.status !== 'rejected' && (m.lostItemId === source.id || m.foundItemId === source.id))
+      .filter((m) => {
+        const other = byId(db.items, m.lostItemId === source.id ? m.foundItemId : m.lostItemId)
+        return openPhoto(other) && other.userId !== source.userId && other.categoryId === source.categoryId
+      })
       .sort((a, b) => b.score - a.score)
       .slice(0, 5)
-      .map(enrichMatch)
+      .map((m) => enrichMatch(m, source.id))
+    return ok(list)
+  },
+  'POST /matches/image-search': (config) => {
+    const user = currentUser(config)
+    const type = config.data.get('type')
+    const categoryId = config.data.get('categoryId')
+    const file = config.data.get('file')
+    if (!['lost', 'found'].includes(type)) throw fail(400, '线索类型无效', 400)
+    if (!file?.size || file.size > 2 * 1024 * 1024) throw fail(400, '请选择 2 MB 以内的图片', 400)
+    const list = db.items.filter((item) => openPhoto(item) && item.type !== type && item.userId !== user.id
+      && (!categoryId || item.categoryId === Number(categoryId)))
+      .slice(0, 6)
+      .map((item, index) => matchCandidate(item, 88 - index * 9))
     return ok(list)
   },
   'POST /matches/:id/confirm': (config, id) => {

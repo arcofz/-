@@ -25,7 +25,8 @@
 | 信息发布 | GET | `/items/{id}` | 详情；登录时带 `myClaim` |
 | 信息发布 | PUT | `/items/{id}` | 编辑，仅发布者 |
 | 信息发布 | DELETE | `/items/{id}` | 软删除，仅发布者或管理员 |
-| 匹配 | GET | `/items/{id}/matches` | 返回 Top 5 与分数、理由 |
+| 匹配 | GET | `/items/{id}/matches` | 已发布物品的图像推荐，最多 5 条 |
+| 匹配 | POST | `/matches/image-search` | 登录后上传图片手动查询，最多 6 条 |
 | 匹配 | POST | `/matches/{id}/confirm` | 确认匹配，仅失主 / 管理员 |
 | 匹配 | POST | `/matches/{id}/reject` | 拒绝匹配，仅失主 / 管理员 |
 | 认领 | POST | `/claims` | 提交认领与证据 |
@@ -210,13 +211,14 @@
 - `claims.reason TEXT`：驳回理由，`approve` 时为 `null`。
 - 两列已同步进 `database/schema.sql`；存量库执行迁移脚本 `database/migrations/20261124_add_item_image_and_claim_reason.sql`（`ADD COLUMN IF NOT EXISTS`，可重复执行）。
 
-### 匹配分数与 reasons
+### 图像匹配
 
-- 权重：分类一致 +40；同一地点 +25（不同地点但同一栋楼 +15）；时间差 ≤24h +20、≤72h +15、≤7 天 +10、≤30 天 +5；文本相似度 ×15。总分封顶 100，四舍五入保留 2 位小数。
-- 文本相似度：`title + description` 合并后，中文按二元组、英文/数字按单词切分，取 Dice 系数（`2×|交集| / (|A|+|B|)`）。
-- `GET /items/{id}/matches` 返回 Top 5，`reasons` 为中文短句数组，格式示例：`"分类一致 +40"`、`"同一地点 +25"`、`"同一栋楼 +15"`、`"时间相差 3 小时 +20"`（不足 1 小时按分钟、不足 24 小时按小时、其余按天）、`"文本相似度 0.62 +9.30"`。
-- 结果 upsert 进 `matches`（唯一键 `lost_item_id + found_item_id`），已存在只刷新分数，保留已确认 / 已拒绝状态。
-- 候选排除自身、已软删、`cancelled` / `completed` 的物品，只取相反 `type`。
+后端调用 SiliconFlow 的 `/chat/completions`，由 `Qwen/Qwen3-VL-30B-A3B-Instruct` 直接比较查询照片和候选照片，返回 0 到 1 的视觉匹配分。仅将用于比对的图片和任务指令发送给模型。
+
+- 两种查询都只保留相反类型、状态为 `pending` 或 `matched`、未过期、未软删除且有可读取照片的物品。按相似度降序排列，同分按物品 ID 升序。
+- 自动推荐使用来源物品的图片和分类，排除来源发布者的物品。只有 `similarity > 0.15` 才会返回，最多 5 条。后台在发布或修改图片、分类后处理，入选且 `similarity >= 0.60` 的待确认配对向双方各发送一条站内通知，每对只发送一次。拒绝过的配对会从推荐排除。
+- 手动查询 `POST /matches/image-search` 使用 `multipart/form-data`。字段为 `file`（图片，≤2 MB）、`type`（用户手中线索的类型，`lost` 或 `found`）、可选 `categoryId`。排除当前用户发布的物品，不写入配对或通知。只返回 `similarity > 0.15` 的结果，最多 6 条。
+- 两种响应均包含候选详情字段、视觉模型分数 `similarity` 和百分制 `score`。阈值和排序使用未四舍五入的相似度。手动查询没有配对 ID 或确认状态。照片无效时手动接口返回 400，模型不可用时返回 503。
 
 ### 物品与匹配响应字段
 
@@ -246,14 +248,11 @@
 - `GET /items` 增加 `zone` 筛选参数。
 - 管理员用 `PATCH /admin/users/{id}` 修改 `role` 和 `studentVerified`。
 
-### AI 识图
+### 图像匹配状态
 
-- `items` 增加 `ai_keywords TEXT`（逗号分隔）和 `ai_status`（`none/pending/done/fallback/failed`）。
-- 配置项：`AI_ENABLED`、`AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`；兼容 OpenAI Chat Completions 的视觉模型接口。
-- 已验证 SiliconFlow：`AI_BASE_URL=https://api.siliconflow.cn/v1`，`AI_MODEL=Qwen/Qwen3-VL-30B-A3B-Instruct`。
-- 上传接口返回的是相对 URL 时，模型无法直接访问；配置 `APP_PUBLIC_BASE_URL`（如 `https://your-host`）后会自动补成绝对地址，未配置则回退本地关键词。
-- 发布带 `imageUrl` 时异步提取类别/颜色/品牌/关键词；未配置 Key 或调用失败时回退标题/描述关键词，`ai_status=fallback`。
-- 物品列表/详情返回 `aiKeywords` 数组和 `aiStatus`；匹配文本相似度会合并 AI 关键词。
+- 详情和列表沿用 `aiStatus`，取值为 `none/pending/done/failed`。自动配对分数按模型和两张照片地址缓存，照片换新后重新评分。手动查询不保存查询照片或评分。
+- 后台分批处理存量照片和更新的物品。站内照片从本地上传目录读取，外链仅从 `IMAGE_MATCH_EXTERNAL_HOSTS` 中配置的 HTTPS 主机读取。
+- 服务默认配置为 `https://api.siliconflow.cn/v1`、`Qwen/Qwen3-VL-30B-A3B-Instruct`，通过后端环境变量 `AI_API_KEY` 提供密钥。
 
 ### 擦亮与定时清理
 
@@ -291,3 +290,5 @@
 ### 数据库迁移
 
 存量库执行 `database/migrations/20261201_full_features.sql`；新库直接跑 `database/schema.sql`。
+
+启用图像匹配前，存量库执行 `database/migrations/20261206_qwen_image_matching.sql`，它兼容此前使用本地图像匹配的库。

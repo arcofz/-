@@ -5,7 +5,10 @@
         <p class="eyebrow">BROWSE</p>
         <p class="lead">按类别或关键词查找，也可以直接看看有没有熟悉的物品。</p>
       </div>
-      <span class="item-count">{{ total }} ITEMS</span>
+      <div class="list-tools">
+        <el-button tag="router-link" to="/image-search" plain>以图查找</el-button>
+        <span class="item-count">{{ total }} ITEMS</span>
+      </div>
     </div>
 
     <div class="search-shell">
@@ -193,6 +196,12 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.list-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .list-page {
   padding-top: 30px;
 }

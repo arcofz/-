@@ -30,3 +30,7 @@ Thumbs.db
 
 # 本地上传文件
 uploads/
+
+# Python 图像特征服务
+.venv/
+__pycache__/

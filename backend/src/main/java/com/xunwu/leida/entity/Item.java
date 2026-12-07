@@ -20,6 +20,7 @@ public class Item {
     private String building;
     private OffsetDateTime eventTime;
     private String imageUrl;
+    private Double imageSimilarity;
     private String zone;
     private String aiKeywords;
     private String aiStatus;
@@ -117,6 +118,14 @@ public class Item {
 
     public void setEventTime(OffsetDateTime eventTime) {
         this.eventTime = eventTime;
+    }
+
+    public Double getImageSimilarity() {
+        return imageSimilarity;
+    }
+
+    public void setImageSimilarity(Double imageSimilarity) {
+        this.imageSimilarity = imageSimilarity;
     }
 
     public String getImageUrl() {

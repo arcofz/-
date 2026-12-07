@@ -29,7 +29,7 @@
       </div>
       <div class="foot foot-end">
         <span class="status-pill" :class="statusClass">{{ statusText }}</span>
-        <span v-if="item.aiStatus === 'done'" class="ai-mark">AI 已识别</span>
+        <span v-if="item.aiStatus === 'done'" class="ai-mark">可图像匹配</span>
       </div>
     </div>
   </article>

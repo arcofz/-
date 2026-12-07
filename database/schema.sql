@@ -47,6 +47,8 @@ CREATE TABLE IF NOT EXISTS items (
     ai_keywords TEXT,
     ai_status   VARCHAR(16) NOT NULL DEFAULT 'none'
                 CHECK (ai_status IN ('none', 'pending', 'done', 'fallback', 'failed')),
+    image_match_model TEXT,
+    image_match_due_at TIMESTAMPTZ DEFAULT now(),
     bump_count      INTEGER NOT NULL DEFAULT 0,
     last_bumped_at  TIMESTAMPTZ,
     expire_at       TIMESTAMPTZ NOT NULL DEFAULT now() + INTERVAL '30 days',
@@ -63,6 +65,7 @@ CREATE TABLE IF NOT EXISTS matches (
     status        VARCHAR(16) NOT NULL DEFAULT 'pending'
                   CHECK (status IN ('pending', 'confirmed', 'rejected')),
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    image_notified_at TIMESTAMPTZ,
     CONSTRAINT uq_match_pair UNIQUE (lost_item_id, found_item_id),
     CONSTRAINT ck_match_diff CHECK (lost_item_id <> found_item_id)
 );
@@ -108,12 +111,27 @@ CREATE TABLE IF NOT EXISTS messages (
     CONSTRAINT ck_message_not_self CHECK (sender_id <> receiver_id)
 );
 
+CREATE TABLE IF NOT EXISTS image_match_scores (
+    lost_item_id BIGINT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    found_item_id BIGINT NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    engine TEXT NOT NULL,
+    lost_image_url VARCHAR(512) NOT NULL,
+    found_image_url VARCHAR(512) NOT NULL,
+    similarity DOUBLE PRECISION NOT NULL CHECK (similarity BETWEEN 0 AND 1),
+    PRIMARY KEY (lost_item_id, found_item_id, engine)
+);
+
+CREATE INDEX IF NOT EXISTS idx_image_match_scores_found ON image_match_scores (found_item_id);
+
 CREATE INDEX IF NOT EXISTS idx_items_status_type ON items (status, type) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_items_category ON items (category_id);
 CREATE INDEX IF NOT EXISTS idx_items_location ON items (location_id);
 CREATE INDEX IF NOT EXISTS idx_items_zone ON items (zone, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_items_expire ON items (expire_at) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_items_bump ON items (last_bumped_at DESC NULLS LAST);
+CREATE INDEX IF NOT EXISTS idx_items_image_match_work ON items (image_match_due_at, id)
+    WHERE deleted_at IS NULL AND image_url IS NOT NULL
+      AND status IN ('pending', 'matched') AND image_match_due_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_matches_lost ON matches (lost_item_id);
 CREATE INDEX IF NOT EXISTS idx_matches_found ON matches (found_item_id);
 CREATE INDEX IF NOT EXISTS idx_claims_item ON claims (item_id);
