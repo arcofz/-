@@ -27,6 +27,8 @@
 | 信息发布 | DELETE | `/items/{id}` | 软删除，仅发布者或管理员 |
 | 匹配 | GET | `/items/{id}/matches` | 已发布物品的图像推荐，最多 5 条 |
 | 匹配 | POST | `/matches/image-search` | 登录后上传图片手动查询，最多 6 条 |
+| 匹配 | POST | `/matches/text-search` | 登录后按文字描述推荐招领帖 |
+| 助手 | POST | `/assistant/chat` | 登录后查询文字、照片或平台用法 |
 | 匹配 | POST | `/matches/{id}/confirm` | 确认匹配，仅失主 / 管理员 |
 | 匹配 | POST | `/matches/{id}/reject` | 拒绝匹配，仅失主 / 管理员 |
 | 认领 | POST | `/claims` | 提交认领与证据 |
@@ -44,6 +46,7 @@
 | 后台 | GET | `/admin/categories` | 分类管理 |
 | 后台 | GET | `/admin/locations` | 地点管理 |
 | 后台 | GET | `/admin/stats` | 统计 |
+| 后台 | GET | `/admin/stats/locations` | 按地点汇总寻物、招领与帖子总数 |
 
 ## 已确认的契约
 
@@ -220,6 +223,12 @@
 - 手动查询 `POST /matches/image-search` 使用 `multipart/form-data`。字段为 `file`（图片，≤2 MB）、`type`（用户手中线索的类型，`lost` 或 `found`）、可选 `categoryId`。排除当前用户发布的物品，不写入配对或通知。只返回 `similarity > 0.15` 的结果，最多 6 条。
 - 两种响应均包含候选详情字段、视觉模型分数 `similarity` 和百分制 `score`。阈值和排序使用未四舍五入的相似度。手动查询没有配对 ID 或确认状态。照片无效时手动接口返回 400，模型不可用时返回 503。
 
+### 文字推荐与找物助手
+
+- `POST /matches/text-search` 接收 JSON `{ description }`，描述限 300 字。返回 `mode`（`ai` 或 `keyword`）和 `posts`，每项对应已有招领帖并含 `evidence` 线索。
+- `POST /assistant/chat` 接收 `multipart/form-data`。文字通过 `message` 传递，可用 `previousMessage` 补充上一条消息。查询照片使用 `file`，同时可传 `type`（`lost` 或 `found`，默认 `lost`）和 `categoryId`。文字或照片至少提供一项。
+- 助手返回 `{ message, posts, actions }`。帖子可包含 `evidence` 或视觉 `score`，功能入口为 `{ label, path }`。
+
 ### 物品与匹配响应字段
 
 - 物品列表 / 详情统一用 `userId` 表示发布者 id（前端 `isOwner`、`canOperate` 依赖该字段），同时返回 `publisherName`、`publisherContact`；匿名时 `publisherContact=null`，登录但无完整权限时为脱敏值。
@@ -285,7 +294,7 @@
 - 分类：`POST/PUT/DELETE /admin/categories`、`/admin/categories/{id}`。
 - 地点：`POST/PUT/DELETE /admin/locations`、`/admin/locations/{id}`。
 - 用户：`PATCH /admin/users/{id}`，可改角色和学生卡认证。
-- 统计和地点排行仍在 `GET /admin/stats`、`GET /stats/locations`。
+- `GET /admin/stats` 返回总览。`GET /admin/stats/locations` 仅对管理员开放，按总数降序返回 `{ locationId, building, floor, totalCount, lostCount, foundCount }` 数组，同数按地点编号升序。统计有地点且未删除的帖子，包含已完成记录。公开失物排行继续使用 `GET /stats/locations`。
 
 ### 数据库迁移
 

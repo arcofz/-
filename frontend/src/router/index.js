@@ -8,7 +8,9 @@ const routes = [
   { path: '/items/:id', name: 'item-detail', component: () => import('../views/ItemDetail.vue') },
   { path: '/publish', name: 'publish', component: () => import('../views/Publish.vue'), meta: { requiresAuth: true } },
   { path: '/items/:id/edit', name: 'item-edit', component: () => import('../views/Publish.vue'), meta: { requiresAuth: true } },
-  { path: '/image-search', name: 'image-search', component: () => import('../views/ImageSearch.vue'), meta: { requiresAuth: true } },
+  { path: '/assistant', name: 'assistant', component: () => import('../views/Assistant.vue'), meta: { requiresAuth: true } },
+  { path: '/image-search', redirect: '/assistant?mode=photo' },
+  { path: '/text-search', redirect: '/assistant' },
   { path: '/matches/:id', name: 'matches', component: () => import('../views/Matches.vue') },
   { path: '/claims', name: 'claims', component: () => import('../views/Claims.vue'), meta: { requiresAuth: true } },
   { path: '/notifications', name: 'notifications', component: () => import('../views/Notifications.vue'), meta: { requiresAuth: true } },
@@ -19,7 +21,8 @@ const routes = [
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+  scrollBehavior: (_, __, savedPosition) => savedPosition || { top: 0 }
 })
 
 router.beforeEach(async (to) => {

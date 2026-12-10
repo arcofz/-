@@ -1,7 +1,7 @@
 <template>
-  <div class="page">
-    <div class="head">
-      <h1>图像匹配推荐</h1>
+  <div class="page matches-page">
+    <div class="head view-intro">
+      <div><h1>图像匹配推荐</h1><p>相似度用于筛选线索，物品归属仍需核实。</p></div>
       <div class="head-actions">
         <el-button v-if="item?.imageUrl" text :loading="loading" @click="fetchAll">刷新推荐</el-button>
         <el-button text @click="backToList">返回列表</el-button>
@@ -11,9 +11,11 @@
     <el-card v-if="item" shadow="never" class="source-card">
       <div class="source">
         <el-image v-if="item.imageUrl" :src="item.imageUrl" fit="cover" class="match-photo" :alt="item.title" />
-        <StatusTag dict="itemType" :value="item.type" />
-        <span class="source-title">{{ item.title }}</span>
-        <span class="muted">{{ item.description || '' }}</span>
+        <div>
+          <div class="source-meta"><span class="muted">比对物品</span><StatusTag dict="itemType" :value="item.type" /></div>
+          <strong class="source-title">{{ item.title }}</strong>
+          <p v-if="item.description" class="muted source-description">{{ item.description }}</p>
+        </div>
       </div>
     </el-card>
 
@@ -125,6 +127,9 @@ watch(() => route.params.id, fetchAll, { immediate: true })
 </script>
 
 <style scoped>
+.matches-page { max-width: 1110px; }
+.source-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; }
+.source-description { margin: 5px 0 0; line-height: 1.65; overflow-wrap: anywhere; }
 .head {
   display: flex;
   flex-wrap: wrap;

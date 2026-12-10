@@ -3,6 +3,7 @@ package com.xunwu.leida.controller;
 import com.xunwu.leida.common.ApiResponse;
 import com.xunwu.leida.common.PageResult;
 import com.xunwu.leida.dto.CategoryRequest;
+import com.xunwu.leida.dto.LocationPostStats;
 import com.xunwu.leida.dto.LocationRequest;
 import com.xunwu.leida.dto.StatsVO;
 import com.xunwu.leida.dto.UserAdminUpdateRequest;
@@ -59,6 +60,11 @@ public class AdminController {
     @GetMapping("/stats")
     public ApiResponse<StatsVO> stats() {
         return ApiResponse.ok(adminService.stats());
+    }
+
+    @GetMapping("/stats/locations")
+    public ApiResponse<List<LocationPostStats>> locationPostStats() {
+        return ApiResponse.ok(adminService.locationPostStats());
     }
 
     @PostMapping("/categories")

@@ -16,6 +16,7 @@
 - `frontend/`：Vue 3 前端
 - `database/`：建表、种子数据、迁移
 - `docs/`：接口契约
+- `demo/windows/`：Windows 便携启动脚本、演示照片和演示库
 
 ## 核心设计
 
@@ -23,6 +24,7 @@
 - 流程：发布 → 匹配 → 通知 → 认领审核 → 交接归档
 - 8 张业务表：users、categories、locations、items、matches、claims、handovers、notifications；另有 messages 聊天表和 image_match_scores 评分缓存表
 - 图像匹配：由 Qwen3-VL 直接比较照片并按模型分数排序。手动以图查找最多 6 条，自动推荐最多 5 条，均要求相似度大于 0.15。自动推荐达到 0.60 时通知双方。
+- 找物助手：在一个对话入口描述失物、上传照片或查询平台使用方法。文字推荐使用现有招领帖，模型不可用时按关键词检索。
 - 认领通过：claims 状态 + handovers + notifications 在同一个事务里
 
 ## 快速开始
@@ -75,7 +77,7 @@ npm install
 npm run dev
 ```
 
-默认地址 `http://localhost:5173`，`/api` 和 `/uploads` 代理到 8080。登录后可在失物列表点「以图查找」。发布带图物品后，可在详情打开「图像匹配推荐」。
+默认地址 `http://localhost:5173`，`/api` 和 `/uploads` 代理到 8080。登录后从首页或导航栏进入「找物助手」。发布带图物品后，可在详情打开「图像匹配推荐」。
 
 后台会分批处理存量图片和待匹配的物品。需要评分时，后端将压缩后的照片发送给 SiliconFlow。自动匹配会缓存配对分数，以便复用。本地上传的图片从上传目录读取；外链仅从 `IMAGE_MATCH_EXTERNAL_HOSTS` 配置的 HTTPS 主机读取，默认包含演示数据使用的 `images.unsplash.com`。
 
@@ -92,6 +94,7 @@ npm run dev
 
 - 接口契约：`docs/api.md`
 - 建表脚本：`database/schema.sql`
+- 便携启动与 14 条带图演示数据：[Windows 演示包说明](demo/windows/README.md)
 
 ## 说明
 

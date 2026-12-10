@@ -20,6 +20,7 @@ dist-ssr/
 .env.*
 !.env.example
 application-local.yml
+siliconflow-key.txt
 
 # 系统
 .DS_Store

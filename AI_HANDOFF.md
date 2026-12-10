@@ -8,6 +8,8 @@
 
 > 下文记录 `18accf3` 基线。图像匹配已更新为SiliconFlow Qwen3-VL 直接比图评分，相关启动方式和契约见 [README.md](README.md) 与 [docs/api.md](docs/api.md#图像匹配)。
 
+> 当前演示版在 `/assistant` 合并文字、照片和功能问答入口。后台地点排行按未删除的寻物和招领帖子总数统计。Windows 启动脚本和 14 条带图演示数据在 [demo/windows](demo/windows/README.md)。
+
 ## 0. 给下一个 AI 的启动提示
 
 你接手的是一个已经能跑通的校园失物招领全栈项目。先读：

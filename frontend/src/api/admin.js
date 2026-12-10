@@ -26,6 +26,10 @@ export function getAdminStats() {
   return http.get('/admin/stats')
 }
 
+export function getAdminLocationRanking() {
+  return http.get('/admin/stats/locations')
+}
+
 // 分类增删改
 export function createCategory(data) {
   return http.post('/admin/categories', data)
