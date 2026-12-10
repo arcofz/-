@@ -137,7 +137,9 @@ if ($Mode -eq 'Live') {
     if (Test-Path -LiteralPath $keyFile -PathType Leaf) {
         $configuredKey = (Get-Content -Raw -Encoding UTF8 -LiteralPath $keyFile).Trim()
         if ($configuredKey -notmatch '^sk-[A-Za-z0-9_-]{16,}$') { throw 'The bundled SiliconFlow key is invalid.' }
-        $liveCredential = ConvertTo-SecureString -String $configuredKey -AsPlainText -Force
+        $liveCredential = [Security.SecureString]::new()
+        foreach ($character in $configuredKey.ToCharArray()) { $liveCredential.AppendChar($character) }
+        $liveCredential.MakeReadOnly()
         $configuredKey = $null
     } elseif ([string]::IsNullOrWhiteSpace($env:AI_API_KEY)) {
         $liveCredential = Read-Host 'Paste the SiliconFlow API key (input is hidden)' -AsSecureString
