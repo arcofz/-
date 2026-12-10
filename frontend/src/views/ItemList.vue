@@ -2,12 +2,11 @@
   <div class="page list-page">
     <div class="list-intro">
       <div>
-        <p class="eyebrow">BROWSE</p>
-        <p class="lead">按类别或关键词查找，也可以直接看看有没有熟悉的物品。</p>
+        <h1>寻物招领</h1>
+        <p class="lead">按物品、地点或分类查找校园线索。</p>
       </div>
       <div class="list-tools">
-        <el-button tag="router-link" to="/image-search" plain>以图查找</el-button>
-        <span class="item-count">{{ total }} ITEMS</span>
+        <router-link to="/assistant" class="text-action"><el-icon><ChatDotRound /></el-icon>找物助手</router-link>
       </div>
     </div>
 
@@ -16,6 +15,7 @@
         v-model="keyword"
         class="search-input"
         placeholder="搜索物品、地点或描述"
+        aria-label="搜索物品、地点或描述"
         clearable
         @keyup.enter="onSearch"
       >
@@ -27,6 +27,7 @@
           :key="t.value"
           class="type-tab"
           :class="{ active: filters.type === t.value }"
+          :aria-pressed="filters.type === t.value"
           @click="setType(t.value)"
         >{{ t.label }}</button>
       </div>
@@ -40,12 +41,13 @@
           :key="z.value"
           class="zone-tab"
           :class="{ active: filters.zone === z.value }"
+          :aria-pressed="filters.zone === z.value"
           @click="setZone(z.value)"
         >{{ z.label }}</button>
       </div>
 
       <div class="chip-row">
-        <button class="chip" :class="{ active: filters.category === null }" @click="setCategory(null)">
+        <button class="chip" :class="{ active: filters.category === null }" :aria-pressed="filters.category === null" @click="setCategory(null)">
           <el-icon><Grid /></el-icon>全部
         </button>
         <button
@@ -53,6 +55,7 @@
           :key="c.id"
           class="chip"
           :class="{ active: filters.category === c.id }"
+          :aria-pressed="filters.category === c.id"
           @click="setCategory(c.id)"
         >
           <el-icon><component :is="categoryIcon(c.name)" /></el-icon>{{ c.name }}
@@ -74,12 +77,13 @@
       </div>
     </div>
 
+    <p class="item-count">共 {{ total }} 条线索</p>
     <div v-loading="loading" class="item-grid list-grid">
       <ItemCard v-for="item in list" :key="item.id" :item="item" />
     </div>
-    <el-empty v-if="!loading && list.length === 0" description="没有符合条件的物品，换个关键词试试" />
+    <el-empty v-if="!loading && list.length === 0" :description="error || '没有符合条件的物品，换个关键词试试'" />
 
-    <div class="pager">
+    <div v-if="total > pageSize" class="pager">
       <el-pagination
         layout="prev, pager, next"
         :total="total"
@@ -95,7 +99,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import {
-  Search, Grid, Document, Wallet, Iphone, Key, Suitcase,
+  Search, ChatDotRound, Grid, Document, Wallet, Iphone, Key, Suitcase,
   Star, Notebook, ShoppingBag, Present, Football
 } from '@element-plus/icons-vue'
 import { getItems, normalizePage } from '../api/items'
@@ -104,6 +108,7 @@ import { CATEGORIES, LOCATIONS } from '../constants/options'
 import ItemCard from '../components/ItemCard.vue'
 
 const loading = ref(false)
+const error = ref('')
 const list = ref([])
 const total = ref(0)
 const page = ref(1)
@@ -136,6 +141,7 @@ const categoryIcon = (name) => iconMap[name] || Grid
 
 const fetchList = async () => {
   loading.value = true
+  error.value = ''
   try {
     const data = await getItems({
       keyword: keyword.value || undefined,
@@ -149,6 +155,10 @@ const fetchList = async () => {
     const pageData = normalizePage(data)
     list.value = pageData.list
     total.value = pageData.total
+  } catch {
+    list.value = []
+    total.value = 0
+    error.value = '线索加载失败，请稍后重试。'
   } finally {
     loading.value = false
   }
@@ -199,6 +209,7 @@ onMounted(() => {
 .list-tools {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -220,9 +231,9 @@ onMounted(() => {
 }
 
 .item-count {
+  margin: 0 0 12px;
   color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.16em;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -231,7 +242,7 @@ onMounted(() => {
   align-items: center;
   gap: 14px;
   padding: 12px 14px 12px 22px;
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: 0 10px 30px rgba(30, 50, 40, 0.04);
@@ -263,7 +274,7 @@ onMounted(() => {
   color: var(--ink-soft);
   font-size: 13px;
   padding: 8px 15px;
-  border-radius: 999px;
+  border-radius: 7px;
   cursor: pointer;
   font-family: inherit;
   transition: all 0.18s ease;
@@ -279,7 +290,7 @@ onMounted(() => {
   height: 42px;
   padding: 0 26px;
   border: none;
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--accent);
   color: #fff;
   font-size: 13px;
@@ -295,8 +306,8 @@ onMounted(() => {
 .filter-panel {
   margin: 18px 0 28px;
   padding: 16px 20px;
-  border-radius: 24px;
-  background: rgba(255, 253, 248, 0.68);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   border: 1px solid var(--line);
 }
 
@@ -335,7 +346,7 @@ onMounted(() => {
   height: 36px;
   padding: 0 14px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 7px;
   background: transparent;
   color: var(--ink-soft);
   font-size: 12.5px;
@@ -364,13 +375,13 @@ onMounted(() => {
 }
 
 .location-select :deep(.el-select__wrapper) {
-  border-radius: 999px !important;
+  border-radius: 7px !important;
   min-height: 36px;
   background: var(--surface) !important;
 }
 
 .list-grid {
-  min-height: 220px;
+  min-height: 4px;
 }
 
 .pager {
@@ -382,7 +393,7 @@ onMounted(() => {
 @media (max-width: 900px) {
   .search-shell {
     flex-wrap: wrap;
-    border-radius: 22px;
+    border-radius: var(--radius-md);
   }
   .search-input {
     flex-basis: 100%;
@@ -393,5 +404,9 @@ onMounted(() => {
   .location-select {
     margin-left: 0;
   }
+}
+
+@media (max-width: 500px) {
+  .list-intro { align-items: flex-start; flex-direction: column; gap: 12px; }
 }
 </style>

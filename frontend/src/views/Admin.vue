@@ -1,4 +1,5 @@
 <template>
+  <el-config-provider :locale="zhCn">
   <div class="page">
     <h1>后台管理</h1>
     <el-tabs v-model="tab">
@@ -26,7 +27,7 @@
 
     <!-- 用户 -->
     <el-table v-else-if="tab === 'users'" v-loading="usersLoading" :data="users" empty-text="暂无用户">
-      <el-table-column prop="id" label="ID" width="70" />
+      <el-table-column prop="id" label="编号" width="70" />
       <el-table-column prop="studentNo" label="学号" width="130" />
       <el-table-column prop="name" label="姓名" width="110" />
       <el-table-column label="角色" width="130">
@@ -54,7 +55,7 @@
         <el-button type="primary" @click="openCategory()">新增分类</el-button>
       </div>
       <el-table v-loading="categoriesLoading" :data="categories" empty-text="暂无分类">
-        <el-table-column prop="id" label="ID" width="100" />
+        <el-table-column prop="id" label="编号" width="100" />
         <el-table-column prop="name" label="分类名" />
         <el-table-column label="操作" width="160">
           <template #default="{ row }">
@@ -71,12 +72,12 @@
         <el-button type="primary" @click="openLocation()">新增地点</el-button>
       </div>
       <el-table v-loading="locationsLoading" :data="locations" empty-text="暂无地点">
-        <el-table-column prop="id" label="ID" width="100" />
+        <el-table-column prop="id" label="编号" width="100" />
         <el-table-column prop="building" label="楼栋" />
         <el-table-column prop="floor" label="楼层" width="120">
-          <template #default="{ row }">{{ row.floor || '-' }}</template>
+          <template #default="{ row }">{{ formatFloor(row.floor) || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="parentId" label="上级 ID" width="110">
+        <el-table-column prop="parentId" label="上级地点编号" width="130">
           <template #default="{ row }">{{ row.parentId || '-' }}</template>
         </el-table-column>
         <el-table-column label="操作" width="160">
@@ -89,11 +90,25 @@
     </div>
 
     <!-- 地点排行 -->
-    <el-table v-else v-loading="rankingsLoading" :data="rankings" empty-text="暂无数据">
-      <el-table-column type="index" label="排名" width="80" />
-      <el-table-column prop="locationName" label="地点" />
-      <el-table-column prop="lostCount" label="失物数量" width="140" />
-    </el-table>
+    <section v-else aria-label="地点排行">
+      <div class="toolbar ranking-toolbar">
+        <el-radio-group v-model="rankBy" aria-label="按数量排序">
+          <el-radio-button value="totalCount">全部帖子</el-radio-button>
+          <el-radio-button value="lostCount">仅寻物帖</el-radio-button>
+          <el-radio-button value="foundCount">仅招领帖</el-radio-button>
+        </el-radio-group>
+        <p>统计有地点且尚未删除的帖子，包含已完成记录。</p>
+      </div>
+      <el-table v-loading="rankingsLoading" :data="rankedLocations" row-key="locationId" empty-text="暂无符合条件的地点">
+        <el-table-column prop="rank" label="排名" width="76" />
+        <el-table-column label="地点" min-width="130">
+          <template #default="{ row }">{{ [row.building, formatFloor(row.floor)].filter(Boolean).join(' ') }}</template>
+        </el-table-column>
+        <el-table-column prop="totalCount" label="帖子总数" width="108" />
+        <el-table-column prop="lostCount" label="寻物帖" width="94" />
+        <el-table-column prop="foundCount" label="招领帖" width="94" />
+      </el-table>
+    </section>
 
     <!-- 分类弹窗 -->
     <el-dialog v-model="categoryDialog.visible" :title="categoryDialog.id ? '编辑分类' : '新增分类'" width="420px">
@@ -115,9 +130,9 @@
           <el-input v-model="locationDialog.building" maxlength="64" />
         </el-form-item>
         <el-form-item label="楼层">
-          <el-input v-model="locationDialog.floor" maxlength="16" placeholder="例如 1F，可空" />
+          <el-input v-model="locationDialog.floor" maxlength="16" placeholder="例如一层，可不填" />
         </el-form-item>
-        <el-form-item label="上级 ID">
+        <el-form-item label="上级地点编号" label-width="114px">
           <el-input-number v-model="locationDialog.parentId" :min="1" controls-position="right" />
         </el-form-item>
       </el-form>
@@ -127,17 +142,18 @@
       </template>
     </el-dialog>
   </div>
+  </el-config-provider>
 </template>
 
 <script setup>
 import { ref, computed, reactive, watch, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import {
-  getAdminUsers, getAdminCategories, getAdminLocations, getAdminStats,
+  getAdminUsers, getAdminCategories, getAdminLocations, getAdminStats, getAdminLocationRanking,
   createCategory, updateCategory, deleteCategory,
   createLocation, updateLocation, deleteLocation, updateAdminUser, triggerCleanup
 } from '../api/admin'
-import { getLostLocationRanking } from '../api/stats'
 
 const tab = ref('stats')
 const stats = ref(null)
@@ -150,28 +166,56 @@ const locations = ref([])
 const locationsLoading = ref(false)
 const rankings = ref([])
 const rankingsLoading = ref(false)
+const rankBy = ref('totalCount')
 
 const categoryDialog = reactive({ visible: false, id: null, name: '' })
 const locationDialog = reactive({ visible: false, id: null, building: '', floor: '', parentId: null })
 
 const STAT_LABELS = {
+  userCount: '用户总数',
+  itemCount: '帖子总数',
+  lostCount: '寻物帖数',
+  foundCount: '招领帖数',
+  pendingItemCount: '待处理帖子',
+  completedItemCount: '已完成帖子',
+  matchCount: '匹配总数',
+  claimCount: '认领申请数',
+  pendingClaimCount: '待审核认领',
   totalUsers: '用户总数',
-  totalItems: '物品总数',
-  lostCount: '失物数',
-  foundCount: '拾物数',
+  totalItems: '帖子总数',
   pendingClaims: '待审核认领',
   totalMatches: '匹配总数',
   confirmedMatches: '已确认匹配',
   completedItems: '已完成交接'
 }
 
+const CONFIRM_OPTIONS = { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' }
+
 const statEntries = computed(() => {
   if (!stats.value) return []
   if (Array.isArray(stats.value)) {
-    return stats.value.map((s, i) => ({ key: `stat-${i}`, label: s.label || s.name || `指标${i + 1}`, value: s.value ?? s.count ?? '-' }))
+    return stats.value.map((s, i) => {
+      const name = s.label || s.name
+      return { key: `stat-${i}`, label: STAT_LABELS[name] || (/\p{Script=Han}/u.test(name || '') ? name : `指标 ${i + 1}`), value: s.value ?? s.count ?? '—' }
+    })
   }
-  return Object.entries(stats.value).map(([key, value]) => ({ key, label: STAT_LABELS[key] || key, value }))
+  return Object.entries(stats.value).map(([key, value], i) => ({ key, label: STAT_LABELS[key] || `指标 ${i + 1}`, value }))
 })
+
+const rankedLocations = computed(() => {
+  const key = rankBy.value
+  const rows = rankings.value.filter(row => row[key] > 0)
+    .sort((a, b) => b[key] - a[key] || a.locationId - b.locationId)
+  let rank = 0
+  return rows.map((row, index) => {
+    if (index === 0 || row[key] !== rows[index - 1][key]) rank = index + 1
+    return { ...row, rank }
+  })
+})
+
+function formatFloor(floor) {
+  return (floor || '').trim().replace(/^(\d+)\s*F$/i, '$1 层').replace(/^B\s*(\d+)$/i, '地下 $1 层')
+}
 
 const loaders = {
   stats: async () => {
@@ -191,12 +235,23 @@ const loaders = {
     try { locations.value = await getAdminLocations() } finally { locationsLoading.value = false }
   },
   rankings: async () => {
+    if (rankingsLoading.value) return
     rankingsLoading.value = true
-    try { rankings.value = await getLostLocationRanking() } finally { rankingsLoading.value = false }
+    try {
+      rankings.value = await getAdminLocationRanking()
+    } catch {
+      ElMessage.error('地点排行加载失败，请稍后重试。')
+    } finally {
+      rankingsLoading.value = false
+    }
   }
 }
 
 watch(tab, (name) => {
+  if (name === 'rankings' || name === 'stats') {
+    loaders[name]()
+    return
+  }
   if (!loaded.has(name)) {
     loaded.add(name)
     loaders[name]?.()
@@ -206,12 +261,11 @@ watch(tab, (name) => {
 const loaded = new Set()
 onMounted(() => {
   loaders.stats()
-  loaded.add('stats')
 })
 
 const onCleanup = async () => {
   try {
-    await ElMessageBox.confirm('将软删除已过期、已完成/已取消超过 7 天的帖子，确定吗？', '清理确认', { type: 'warning' })
+    await ElMessageBox.confirm('将软删除已过期、已完成/已取消超过 7 天的帖子，确定吗？', '清理确认', CONFIRM_OPTIONS)
     const data = await triggerCleanup()
     ElMessage.success(`已清理 ${data?.deleted || 0} 条`)
     loaders.stats()
@@ -257,7 +311,7 @@ const saveCategory = async () => {
 
 const onDeleteCategory = async (row) => {
   try {
-    await ElMessageBox.confirm(`删除分类「${row.name}」？`, '删除确认', { type: 'warning' })
+    await ElMessageBox.confirm(`删除分类「${row.name}」？`, '删除确认', CONFIRM_OPTIONS)
     await deleteCategory(row.id)
     ElMessage.success('已删除')
     loaders.categories()
@@ -269,7 +323,7 @@ const onDeleteCategory = async (row) => {
 const openLocation = (row = null) => {
   locationDialog.id = row?.id || null
   locationDialog.building = row?.building || ''
-  locationDialog.floor = row?.floor || ''
+  locationDialog.floor = formatFloor(row?.floor)
   locationDialog.parentId = row?.parentId || null
   locationDialog.visible = true
 }
@@ -279,9 +333,11 @@ const saveLocation = async () => {
     ElMessage.warning('请输入楼栋')
     return
   }
+  const enteredFloor = locationDialog.floor.trim()
+  const originalFloor = locations.value.find(row => row.id === locationDialog.id)?.floor
   const payload = {
     building: locationDialog.building.trim(),
-    floor: locationDialog.floor.trim() || null,
+    floor: (enteredFloor === formatFloor(originalFloor) ? originalFloor : enteredFloor) || null,
     parentId: locationDialog.parentId || null
   }
   try {
@@ -300,7 +356,7 @@ const saveLocation = async () => {
 
 const onDeleteLocation = async (row) => {
   try {
-    await ElMessageBox.confirm(`删除地点「${row.building} ${row.floor || ''}」？`, '删除确认', { type: 'warning' })
+    await ElMessageBox.confirm(`删除地点「${[row.building, formatFloor(row.floor)].filter(Boolean).join(' ')}」？`, '删除确认', CONFIRM_OPTIONS)
     await deleteLocation(row.id)
     ElMessage.success('已删除')
     loaders.locations()
@@ -320,4 +376,6 @@ const onDeleteLocation = async (row) => {
 .tone-2 .stat-value { color: #f59e0b; }
 .tone-3 .stat-value { color: #8b5cf6; }
 .toolbar { margin-bottom: 12px; }
+.ranking-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 16px; }
+.ranking-toolbar p { margin: 0; color: var(--muted); font-size: 13px; }
 </style>

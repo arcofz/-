@@ -1,5 +1,7 @@
 <template>
-  <div class="page">
+  <div class="page login-page">
+    <div class="login-layout">
+    <div class="login-visual"><img :src="heroPhoto" alt="" /></div>
     <el-card shadow="never" class="auth-card">
       <h1 class="auth-title">{{ tab === 'login' ? '登录' : '注册' }}</h1>
       <el-tabs v-model="tab" stretch>
@@ -59,10 +61,11 @@
         >
           <span class="demo-role">{{ a.role }}</span>
           <span class="demo-main"><strong>{{ a.no }}</strong><em>{{ a.name }}</em></span>
-          <span class="demo-pw">{{ a.password }}</span>
+          <span class="demo-fill" aria-hidden="true">填入 →</span>
         </button>
       </div>
     </el-card>
+    </div>
   </div>
 </template>
 
@@ -71,6 +74,7 @@ import { ref, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { User, Lock } from '@element-plus/icons-vue'
+import heroPhoto from '../assets/campus-hero.jpg'
 import { useAuthStore } from '../stores/auth'
 
 const route = useRoute()
@@ -182,9 +186,14 @@ const onRegister = () => {
 </script>
 
 <style scoped>
+.login-page { max-width: 1110px; }
+.login-layout { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; background: var(--surface); }
+.login-visual { position: relative; background: var(--bg-deep); }
+.login-visual img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 61% 50%; }
+.login-layout .auth-card { width: 100%; max-width: none; margin: 0; border: 0; border-radius: 0; }
+.login-layout .auth-card :deep(.el-card__body) { padding: clamp(20px, 3.5vw, 43px); }
 .auth-title {
-  text-align: center;
-  font-family: "Songti SC", "STSong", "SimSun", serif;
+  text-align: left;
   font-size: 30px;
   color: var(--ink);
   margin: 8px 0 4px;
@@ -266,9 +275,14 @@ const onRegister = () => {
   white-space: nowrap;
 }
 
-.demo-pw {
-  color: var(--gold);
+.demo-fill {
+  color: var(--accent);
   font-size: 11px;
   font-weight: 600;
+}
+
+@media (max-width: 690px) {
+  .login-layout { grid-template-columns: 1fr; }
+  .login-visual { display: none; }
 }
 </style>

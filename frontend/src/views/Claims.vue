@@ -1,51 +1,43 @@
 <template>
-  <div class="page">
-    <h1>我的认领</h1>
+  <div class="page claims-page">
+    <header class="view-intro"><h1>我的认领</h1><p>查看申请进度，审核收到的认领并登记交接。</p></header>
     <el-tabs v-model="tab">
       <el-tab-pane label="我发起的认领" name="mine" />
       <el-tab-pane :label="`待我审核 (${reviewCount})`" name="review" />
     </el-tabs>
 
-    <el-table v-loading="loading" :data="visibleList" empty-text="暂无记录">
-      <el-table-column prop="itemTitle" label="物品" min-width="140" show-overflow-tooltip />
-      <el-table-column label="类型" width="80">
-        <template #default="{ row }"><StatusTag dict="itemType" :value="row.itemType" /></template>
-      </el-table-column>
-      <el-table-column :label="tab === 'mine' ? '发布者' : '申请人'" width="100">
-        <template #default="{ row }">{{ tab === 'mine' ? row.ownerName : row.claimantName }}</template>
-      </el-table-column>
-      <el-table-column label="证据" min-width="180" show-overflow-tooltip>
-        <template #default="{ row }">{{ row.evidence }}</template>
-      </el-table-column>
-      <el-table-column label="状态" width="90">
-        <template #default="{ row }"><StatusTag dict="claimStatus" :value="row.status" /></template>
-      </el-table-column>
-      <el-table-column label="提交时间" width="150">
-        <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
-      </el-table-column>
-      <el-table-column label="操作" width="200" fixed="right">
-        <template #default="{ row }">
+    <div v-loading="loading" class="claim-list">
+      <article v-for="row in visibleList" :key="row.id" class="claim-card">
+        <div class="claim-top">
+          <div>
+            <div class="claim-tags"><StatusTag dict="itemType" :value="row.itemType" /><StatusTag dict="claimStatus" :value="row.status" /></div>
+            <h2>{{ row.itemTitle }}</h2>
+            <p class="claim-meta">{{ tab === 'mine' ? `发布者 ${row.ownerName}` : `申请人 ${row.claimantName}` }} · {{ formatTime(row.createdAt) }}</p>
+          </div>
+          <div class="claim-actions">
           <template v-if="tab === 'review' && row.status === 'pending'">
-            <el-button size="small" type="success" @click="openApprove(row)">通过</el-button>
-            <el-button size="small" type="danger" plain @click="onReject(row)">驳回</el-button>
+              <el-button type="primary" @click="openApprove(row)">通过</el-button>
+              <el-button plain @click="onReject(row)">驳回</el-button>
           </template>
           <template v-else-if="tab === 'review' && row.status === 'approved' && !row.handoverId">
-            <el-button size="small" type="primary" @click="openHandover(row)">登记交接</el-button>
+            <el-button type="primary" @click="openHandover(row)">登记交接</el-button>
           </template>
           <template v-else>
             <el-button
               v-if="row.handoverId"
-              size="small"
-              text
               type="primary"
+              plain
               @click="$router.push(`/handovers/${row.handoverId}`)"
             >
               交接详情
             </el-button>
           </template>
-        </template>
-      </el-table-column>
-    </el-table>
+          </div>
+        </div>
+        <div class="claim-evidence"><strong>认领证据</strong><p>{{ row.evidence || '—' }}</p></div>
+      </article>
+      <el-empty v-if="!loading && !visibleList.length" description="暂无认领记录" />
+    </div>
 
     <!-- 审核通过：确认 + 可选的交接信息 -->
     <el-dialog v-model="approveVisible" title="通过认领申请" width="480px">
@@ -200,6 +192,18 @@ onMounted(fetchClaims)
 </script>
 
 <style scoped>
+.claims-page { max-width: 1100px; }
+.claim-list { display: grid; gap: 15px; min-height: 4px; }
+.claim-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: clamp(16px, 3vw, 24px); }
+.claim-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 13px; }
+.claim-tags { display: flex; gap: 6px; margin-bottom: 8px; }
+.claim-top h2 { font-size: 20px; margin: 0; overflow-wrap: anywhere; }
+.claim-meta { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.claim-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.claim-actions .el-button { margin-left: 0; }
+.claim-evidence { margin-top: 16px; padding: 13px 15px; border-radius: 8px; background: var(--surface-soft); }
+.claim-evidence strong { color: var(--ink-soft); font-size: 13px; }
+.claim-evidence p { margin: 5px 0 0; color: var(--ink); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .muted {
   font-size: 13px;
 }

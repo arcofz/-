@@ -289,6 +289,41 @@ const routes = {
       .map((item, index) => matchCandidate(item, 88 - index * 9))
     return ok(list)
   },
+  'POST /matches/text-search': (config) => {
+    const user = currentUser(config)
+    const body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data
+    const description = body?.description?.trim()
+    if (!description || description.length > 300) throw fail(400, '请填写 300 字以内的物品描述', 400)
+    const query = description.toLowerCase()
+    const posts = db.items.filter((item) => !item.deletedAt && item.type === 'found'
+      && ['pending', 'matched'].includes(item.status) && item.userId !== user.id)
+      .map((item) => {
+        const { id, title, categoryName, locationName, eventTime, imageUrl, expireAt } = enrichItem(item)
+        const evidence = [title, categoryName].find((word) => word && query.includes(word.toLowerCase()))
+        return { id, title, categoryName, locationName, eventTime, imageUrl, evidence, expireAt }
+      })
+      .filter((post) => post.evidence && Date.parse(post.expireAt) > Date.now())
+      .slice(0, 5)
+    return ok({ mode: 'keyword', posts })
+  },
+  'POST /assistant/chat': (config) => {
+    currentUser(config)
+    const message = config.data.get('message')?.trim() || ''
+    const reply = (text, posts = [], actions = []) => ok({ message: text, posts, actions })
+    if (config.data.get('file')?.size) {
+      const { body } = routes['POST /matches/image-search'](config)
+      const posts = body.data.map(({ otherId, otherTitle, ...post }) => ({ id: otherId, title: otherTitle, ...post }))
+      return reply(posts.length ? '这里是照片查找的演示候选。' : '暂时没有相似的照片。', posts)
+    }
+    if (!message || message.length > 300) throw fail(400, '请填写 300 字以内的消息', 400)
+    if (/怎么|在哪|如何/.test(message)) {
+      if (message.includes('认领')) return reply('点击顶部的「我的认领」查看进度。', [], [{ label: '我的认领', path: '/claims' }])
+      if (message.includes('发布')) return reply('点击顶部的「发布信息」，填写失物线索后提交。', [], [{ label: '发布信息', path: '/publish' }])
+      return reply('你可以在顶部打开「寻物招领」浏览帖子，或继续问我发布和认领怎么用。')
+    }
+    const { body } = routes['POST /matches/text-search']({ ...config, data: { description: message } })
+    return reply(body.data.posts.length ? '按关键词找到这些招领帖。' : '暂时没有找到相关招领帖。', body.data.posts)
+  },
   'POST /matches/:id/confirm': (config, id) => {
     const user = currentUser(config)
     const m = byId(db.matches, id)
@@ -463,6 +498,19 @@ const routes = {
     const user = currentUser(config)
     if (user.role !== 'admin') throw fail(403, '无权限访问')
     return ok(db.locations)
+  },
+  'GET /admin/stats/locations': (config) => {
+    const user = currentUser(config)
+    if (user.role !== 'admin') throw fail(403, '无权限访问')
+    const posts = db.items.filter((item) => !item.deletedAt)
+    return ok(db.locations.map(({ id, building, floor }) => {
+      const located = posts.filter((item) => Number(item.locationId) === id)
+      return {
+        locationId: id, building, floor, totalCount: located.length,
+        lostCount: located.filter((item) => item.type === 'lost').length,
+        foundCount: located.filter((item) => item.type === 'found').length
+      }
+    }).filter((row) => row.totalCount).sort((a, b) => b.totalCount - a.totalCount || a.locationId - b.locationId))
   },
   'GET /stats/locations': () => {
     const map = new Map()

@@ -3,6 +3,7 @@ package com.xunwu.leida.service;
 import com.xunwu.leida.common.BizException;
 import com.xunwu.leida.common.PageResult;
 import com.xunwu.leida.dto.CategoryRequest;
+import com.xunwu.leida.dto.LocationPostStats;
 import com.xunwu.leida.dto.LocationRequest;
 import com.xunwu.leida.dto.StatsVO;
 import com.xunwu.leida.dto.UserAdminUpdateRequest;
@@ -72,6 +73,11 @@ public class AdminService {
     public StatsVO stats() {
         requireAdmin();
         return statsMapper.stats();
+    }
+
+    public List<LocationPostStats> locationPostStats() {
+        requireAdmin();
+        return statsMapper.locationPostStats();
     }
 
     public void createCategory(CategoryRequest req) {

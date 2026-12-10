@@ -1,7 +1,13 @@
 <template>
-  <div class="page">
-    <h1>交接详情</h1>
+  <div class="page handover-page">
+    <router-link class="text-action back-link" to="/claims">← 返回我的认领</router-link>
+    <header class="view-intro"><h1>交接详情</h1></header>
     <el-card v-if="handover" shadow="never" class="detail-card">
+      <div class="handover-heading">
+        <div><p class="muted">交接物品</p><h2>{{ handover.itemTitle || '物品交接' }}</h2></div>
+        <StatusTag dict="itemStatus" value="completed" />
+      </div>
+      <div class="handover-place"><strong>{{ handover.place }}</strong><span>{{ formatTime(handover.handTime) }}</span></div>
       <el-descriptions :column="1" border>
         <el-descriptions-item label="物品">
           <span v-if="handover.itemTitle">{{ handover.itemTitle }}</span>
@@ -11,11 +17,8 @@
         <el-descriptions-item label="发布者联系方式">{{ handover.ownerContact || '—' }}</el-descriptions-item>
         <el-descriptions-item label="认领人">{{ handover.claimantName || '—' }}</el-descriptions-item>
         <el-descriptions-item label="认领人联系方式">{{ handover.claimantContact || '—' }}</el-descriptions-item>
-        <el-descriptions-item label="交接时间">{{ formatTime(handover.handTime) }}</el-descriptions-item>
-        <el-descriptions-item label="交接地点">{{ handover.place }}</el-descriptions-item>
         <el-descriptions-item label="登记时间">{{ formatTime(handover.createdAt) }}</el-descriptions-item>
       </el-descriptions>
-      <p class="muted tip">交接完成后，物品已归档为「已完成」。如有问题请联系管理员。</p>
     </el-card>
     <el-empty v-else-if="!loading" :description="errorMsg || '交接记录不存在'" />
   </div>
@@ -47,17 +50,19 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.handover-page { max-width: 970px; }
+.back-link { margin-bottom: 18px; }
 .detail-card {
-  max-width: 560px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
+.detail-card :deep(.el-card__body) { padding: clamp(18px, 4vw, 32px); }
+.handover-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.handover-heading p { margin: 0 0 6px; font-size: 13px; }
+.handover-heading h2 { margin: 0; font-size: clamp(20px, 4vw, 27px); }
+.handover-place { margin: 18px 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 20px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-dark); padding: 16px; }
 
 .inline-tag {
   margin-left: 6px;
 }
 
-.tip {
-  margin-top: 16px;
-  font-size: 13px;
-}
 </style>

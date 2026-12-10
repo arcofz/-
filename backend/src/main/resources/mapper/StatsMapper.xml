@@ -29,4 +29,16 @@
         LIMIT 10
     </select>
 
+    <select id="locationPostStats" resultType="com.xunwu.leida.dto.LocationPostStats">
+        SELECT l.id AS location_id, l.building, l.floor,
+               COUNT(*) AS total_count,
+               COUNT(*) FILTER (WHERE i.type = 'lost') AS lost_count,
+               COUNT(*) FILTER (WHERE i.type = 'found') AS found_count
+        FROM items i
+        JOIN locations l ON l.id = i.location_id
+        WHERE i.deleted_at IS NULL
+        GROUP BY l.id, l.building, l.floor
+        ORDER BY total_count DESC, l.id
+    </select>
+
 </mapper>

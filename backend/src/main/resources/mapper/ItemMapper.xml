@@ -65,6 +65,29 @@
         <include refid="listFilter"/>
     </select>
 
+    <select id="findTextSearchCandidates" resultType="com.xunwu.leida.dto.TextSearchCandidate">
+        SELECT i.id, i.title, i.description, c.name AS category_name,
+               CONCAT_WS(' ', l.building, l.floor) AS location_name, i.event_time, i.image_url
+        FROM items i
+        LEFT JOIN categories c ON c.id = i.category_id
+        LEFT JOIN locations l ON l.id = i.location_id
+        CROSS JOIN LATERAL (
+            SELECT SUM(
+                CASE WHEN STRPOS(LOWER(i.title), q.term) > 0 THEN 4 ELSE 0 END
+                + CASE WHEN STRPOS(LOWER(i.description), q.term) > 0 THEN 2 ELSE 0 END
+                + CASE WHEN STRPOS(LOWER(c.name), q.term) > 0 THEN 2 ELSE 0 END
+                + CASE WHEN STRPOS(LOWER(CONCAT_WS(' ', l.building, l.floor)), q.term) > 0 THEN 1 ELSE 0 END
+            ) AS relevance
+            FROM (VALUES
+                <foreach collection="terms" item="term" separator=",">(CAST(#{term} AS text))</foreach>
+            ) AS q(term)
+        ) AS ranking
+        WHERE i.type = 'found' AND i.status IN ('pending', 'matched')
+              AND i.deleted_at IS NULL AND i.expire_at > now() AND i.user_id != #{userId}
+        ORDER BY ranking.relevance DESC, i.created_at DESC, i.id DESC
+        LIMIT #{limit}
+    </select>
+
     <select id="findById" resultType="com.xunwu.leida.entity.Item">
         SELECT <include refid="itemColumns"/>
         <include refid="itemFrom"/>

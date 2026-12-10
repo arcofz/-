@@ -1,32 +1,28 @@
 <template>
   <div class="page detail-page">
     <div class="detail-head">
-      <p class="eyebrow">{{ item ? (item.type === 'lost' ? 'LOST ITEM' : 'FOUND ITEM') : 'ITEM DETAIL' }}</p>
-      <h1>信息详情</h1>
+      <router-link class="text-action" to="/items">← 返回寻物招领</router-link>
     </div>
 
     <div v-loading="loading">
       <div v-if="item" class="detail-grid">
         <div class="visual">
-          <el-image v-if="item.imageUrl" :src="item.imageUrl" fit="cover" class="cover-img">
+          <el-image v-if="item.imageUrl" :src="item.imageUrl" :alt="item.title" fit="cover" class="cover-img">
             <template #error>
               <div class="cover-empty"><el-icon><Picture /></el-icon></div>
             </template>
           </el-image>
           <div v-else class="cover-empty"><el-icon><Picture /></el-icon></div>
-          <div class="visual-tags">
-            <span class="tag-type">{{ typeLabel }}</span>
-            <span v-if="item.zone === 'student_card'" class="tag-zone">学生卡专区</span>
-          </div>
         </div>
 
         <div class="info">
           <div class="tag-row">
             <span class="chip-type">{{ typeLabel }}</span>
             <span class="chip-status">{{ statusLabel }}</span>
+            <span v-if="item.zone === 'student_card'" class="chip-type">学生卡专区</span>
           </div>
 
-          <h2 class="detail-title">{{ item.title }}</h2>
+          <h1 class="detail-title">{{ item.title }}</h1>
           <p class="detail-desc">{{ item.description || '暂无描述' }}</p>
 
           <div class="meta-list">
@@ -60,19 +56,8 @@
           <p v-else-if="item.aiStatus === 'failed'" class="image-status">照片暂时无法处理。发布者可尝试换一张照片。</p>
 
           <div class="action-card">
-            <div class="stat-row">
-              <div class="stat">
-                <span>助力值</span>
-                <strong>{{ item.bumpCount || 0 }}</strong>
-              </div>
-              <div class="stat">
-                <span>有效线索</span>
-                <strong>0</strong>
-              </div>
-            </div>
             <div class="btn-row">
               <el-button v-if="!auth.isLoggedIn" class="btn-solid" @click="goLogin">登录后提供线索</el-button>
-              <el-button v-if="!auth.isLoggedIn" class="btn-outline" @click="$router.push('/items')">浏览其他信息</el-button>
               <el-button
                 v-if="canClaim"
                 class="btn-solid"
@@ -95,19 +80,13 @@
               <el-button v-if="item.imageUrl && ['pending', 'matched'].includes(item.status)" class="btn-ghost" @click="$router.push(`/matches/${item.id}`)">图像匹配推荐</el-button>
               <el-button v-if="isOwner" text type="danger" class="delete-link" @click="onDelete">删除</el-button>
             </div>
-            <p class="note">助力 +1，有效线索 +5；同一用户对同一条信息各限一次。</p>
+            <p v-if="item.bumpCount" class="note">已擦亮 {{ item.bumpCount }} 次</p>
           </div>
         </div>
       </div>
 
       <el-empty v-else-if="!loading" description="物品不存在或已删除" />
     </div>
-
-    <section v-if="item" class="echo-section">
-      <p class="eyebrow">ECHO</p>
-      <h2>互助回声</h2>
-      <p class="muted">暂无回声。提供有效线索，帮助失主或拾物者更快完成交接。</p>
-    </section>
 
     <el-dialog v-model="claimDialogVisible" title="提交认领申请" width="480px">
       <p class="muted">请描述能证明物品归属的证据（特征、票据、证件信息等），发布者审核通过后即可交接。</p>
@@ -230,29 +209,21 @@ watch(() => route.params.id, fetchDetail)
   padding-top: 30px;
 }
 
-.detail-head {
-  margin-bottom: 30px;
-}
-
-.detail-head h1 {
-  font-size: clamp(42px, 5vw, 62px);
-  margin: 0;
-  letter-spacing: 0.04em;
-}
+.detail-head { margin-bottom: 22px; }
 
 .detail-grid {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  gap: 46px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  gap: clamp(24px, 4vw, 50px);
   align-items: start;
 }
 
 .visual {
   position: relative;
-  border-radius: 30px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   aspect-ratio: 4 / 3;
-  background: linear-gradient(135deg, #e8e3d5, #dcd5c5);
+  background: var(--bg-deep);
   border: 1px solid var(--line);
 }
 
@@ -272,32 +243,6 @@ watch(() => route.params.id, fetchDetail)
   font-size: 56px;
 }
 
-.visual-tags {
-  position: absolute;
-  top: 18px;
-  left: 18px;
-  display: flex;
-  gap: 6px;
-}
-
-.tag-type,
-.tag-zone {
-  height: 27px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: rgba(255, 253, 248, 0.94);
-  color: var(--ink);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.tag-zone {
-  background: var(--accent);
-  color: #fff;
-}
-
 .tag-row {
   display: flex;
   gap: 8px;
@@ -311,8 +256,8 @@ watch(() => route.params.id, fetchDetail)
   display: inline-flex;
   align-items: center;
   padding: 0 12px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  border-radius: 6px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -326,8 +271,7 @@ watch(() => route.params.id, fetchDetail)
   color: var(--accent-dark);
 }
 
-.detail-title {
-  font-family: "Songti SC", "STSong", "SimSun", serif;
+.info .detail-title {
   font-size: clamp(32px, 3.4vw, 44px);
   line-height: 1.25;
   margin: 0 0 16px;
@@ -374,39 +318,7 @@ watch(() => route.params.id, fetchDetail)
 }
 
 .action-card {
-  padding: 20px;
-  border-radius: 22px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-.stat-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-bottom: 16px;
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.stat + .stat {
-  border-left: 1px solid var(--line);
-  padding-left: 20px;
-}
-
-.stat span {
-  color: var(--muted);
-  font-size: 11.5px;
-}
-
-.stat strong {
-  font-family: "Songti SC", "STSong", "SimSun", serif;
-  font-size: 28px;
-  color: var(--ink);
-  line-height: 1.1;
+  margin-top: 20px;
 }
 
 .btn-row {
@@ -414,15 +326,16 @@ watch(() => route.params.id, fetchDetail)
   gap: 8px;
   flex-wrap: wrap;
 }
+.btn-row .el-button { margin-left: 0; }
 
 .btn-solid,
 .btn-outline,
 .btn-soft,
 .btn-ghost {
   height: 40px;
-  padding: 0 18px;
-  border-radius: 999px;
-  font-size: 12.5px;
+  padding: 0 15px;
+  border-radius: 8px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -445,10 +358,12 @@ watch(() => route.params.id, fetchDetail)
 }
 
 .btn-ghost {
-  background: transparent !important;
-  border: none !important;
-  color: var(--muted) !important;
+  background: var(--accent-soft) !important;
+  border-color: transparent !important;
+  color: var(--accent-dark) !important;
 }
+.btn-row .el-button:not(:disabled):hover { filter: brightness(.95); }
+.btn-solid:disabled { opacity: .65; }
 
 .delete-link {
   margin-left: auto;
@@ -461,22 +376,7 @@ watch(() => route.params.id, fetchDetail)
   font-size: 10.5px;
 }
 
-.echo-section {
-  margin-top: 64px;
-  padding-top: 32px;
-  border-top: 1px solid var(--line);
-}
-
-.echo-section h2 {
-  font-size: 30px;
-  margin: 0 0 12px;
-}
-
-.echo-section .muted {
-  font-size: 13px;
-}
-
-@media (max-width: 980px) {
+@media (max-width: 760px) {
   .detail-grid {
     grid-template-columns: 1fr;
     gap: 28px;

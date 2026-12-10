@@ -1,0 +1,16 @@
+寻物雷达 · Windows x64 便携演示
+
+1. 完整解压 ZIP 到本机可写目录，例如 C:\XunwuDemo。从解压后的目录运行脚本。
+2. 双击 02-LIVE.cmd 开启实时文字推荐、照片匹配和功能问答。需要能访问 SiliconFlow。如果这个包没有预配置密钥，脚本会读取 AI_API_KEY 或提示输入。
+3. 无网络时双击 01-OFFLINE.cmd。可以展示首页、发布、关键词推荐、认领审核、交接和后台。「图书馆遗失藏蓝折叠伞 → 图像匹配推荐」的 87% 是预置演示分数。
+4. 浏览器会打开首页。如果 15173 或 15174 被占用，以启动窗口打印的地址为准。在线和离线各有独立演示数据库。
+
+登录和照片
+李四 2023002，张三 2023001，王五 2023003，学生演示密码均为 123456。管理员 admin / admin123456。
+李四和张三可分别在普通窗口和无痕窗口登录。演示库有 14 条带图帖子，找物助手的上传查询照片为 photos\demo-lost.jpg。
+
+重新彩排
+在解压目录打开 PowerShell，运行 powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Demo.ps1 -Mode Live -NewRun 。离线演示把 Live 改成 Offline。此参数创建新演示库，保留原会话。
+
+图片与运行时
+14 张图片是为虚构校园物品生成的演示素材。Java 和 PostgreSQL 的许可证随包放在 runtime 下。若此包包含 config\siliconflow-key.txt，文件内是可用的明文密钥，仅在本人控制的设备使用此包。

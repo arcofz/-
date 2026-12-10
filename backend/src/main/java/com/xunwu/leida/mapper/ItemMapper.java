@@ -1,6 +1,7 @@
 package com.xunwu.leida.mapper;
 
 import com.xunwu.leida.dto.MyClaimVO;
+import com.xunwu.leida.dto.TextSearchCandidate;
 import com.xunwu.leida.entity.Item;
 import org.apache.ibatis.annotations.Param;
 
@@ -21,6 +22,10 @@ public interface ItemMapper {
                @Param("categoryId") Long categoryId,
                @Param("locationId") Long locationId,
                @Param("zone") String zone);
+
+    List<TextSearchCandidate> findTextSearchCandidates(@Param("terms") List<String> terms,
+                                                       @Param("userId") Long userId,
+                                                       @Param("limit") int limit);
 
 
     Item findById(@Param("id") Long id);
